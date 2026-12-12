@@ -1,0 +1,184 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Nova escola - Agro Conecta{% endblock %}
+
+{% block conteudo %}
+
+<main class="container">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Nova escola</h1>
+            <p>
+                Cadastre uma escola vinculada à prefeitura selecionada.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+
+        <h3>Prefeitura responsável</h3>
+
+        <p>
+            <strong>{{ prefeitura.razao_social }}</strong>
+            <span class="texto-secundario">
+                {{ prefeitura.municipio }}/{{ prefeitura.uf }}
+            </span>
+        </p>
+
+        <form method="POST">
+
+            <div class="campo">
+                <label for="nome">Nome da escola *</label>
+                <input
+                    type="text"
+                    id="nome"
+                    name="nome"
+                    maxlength="200"
+                    value="{{ escola.nome or '' }}"
+                    required
+                >
+            </div>
+
+            <div class="campo">
+                <label for="cnpj">CNPJ</label>
+                <input
+                    type="text"
+                    id="cnpj"
+                    name="cnpj"
+                    maxlength="18"
+                    value="{{ escola.cnpj or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="codigo_inep">Código INEP</label>
+                <input
+                    type="text"
+                    id="codigo_inep"
+                    name="codigo_inep"
+                    maxlength="20"
+                    value="{{ escola.codigo_inep or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="tipo_escola">Tipo de escola</label>
+                <input
+                    type="text"
+                    id="tipo_escola"
+                    name="tipo_escola"
+                    maxlength="50"
+                    value="{{ escola.tipo_escola or '' }}"
+                    placeholder="Ex.: Pública Municipal"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="nivel_ensino">Nível de ensino</label>
+                <input
+                    type="text"
+                    id="nivel_ensino"
+                    name="nivel_ensino"
+                    maxlength="100"
+                    value="{{ escola.nivel_ensino or '' }}"
+                    placeholder="Ex.: Ensino Fundamental"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="telefone">Telefone</label>
+                <input
+                    type="text"
+                    id="telefone"
+                    name="telefone"
+                    maxlength="20"
+                    value="{{ escola.telefone or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="email">E-mail</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    maxlength="150"
+                    value="{{ escola.email or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="cep">CEP</label>
+                <input
+                    type="text"
+                    id="cep"
+                    name="cep"
+                    maxlength="10"
+                    value="{{ escola.cep or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="endereco">Endereço</label>
+                <input
+                    type="text"
+                    id="endereco"
+                    name="endereco"
+                    maxlength="200"
+                    value="{{ escola.endereco or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="numero">Número</label>
+                <input
+                    type="text"
+                    id="numero"
+                    name="numero"
+                    maxlength="20"
+                    value="{{ escola.numero or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="complemento">Complemento</label>
+                <input
+                    type="text"
+                    id="complemento"
+                    name="complemento"
+                    maxlength="100"
+                    value="{{ escola.complemento or '' }}"
+                >
+            </div>
+
+            <div class="campo">
+                <label for="bairro">Bairro</label>
+                <input
+                    type="text"
+                    id="bairro"
+                    name="bairro"
+                    maxlength="100"
+                    value="{{ escola.bairro or '' }}"
+                >
+            </div>
+
+            <div class="form-acoes">
+                <button type="submit">Cadastrar escola</button>
+
+                <a
+                    href="{{ url_for('prefeitura.escolas', id_prefeitura=prefeitura.id_prefeitura) }}"
+                    class="botao botao-secundario"
+                >
+                    Cancelar
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+
+</main>
+
+{% endblock %}

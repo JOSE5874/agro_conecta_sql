@@ -841,3 +841,22 @@ header .logo img {
 .tabela-responsiva tbody tr:last-child td {
     border-bottom: none;
 }
+
+
+/* =========================================
+   CARDS DA ÁREA DO ADMINISTRADOR
+========================================= */
+
+.painel-resumo {
+    align-items: stretch;
+}
+
+.painel-resumo .card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.painel-resumo .card .botao {
+    margin-top: auto;
+}
