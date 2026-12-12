@@ -744,3 +744,53 @@ header .logo img {
         height: 36px;
     }
 }
+
+/* =========================================
+   AÇÕES DAS TABELAS
+========================================= */
+
+/* Mantém a célula de ações no comportamento normal de uma tabela. */
+.tabela-container td.acoes,
+.tabela-responsiva td.acoes {
+    display: table-cell;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* Apresenta o link Editar como um botão. */
+.tabela-container td.acoes a,
+.tabela-responsiva td.acoes a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 8px 14px;
+    background: var(--verde-escuro);
+    color: var(--branco);
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.tabela-container td.acoes a:hover,
+.tabela-responsiva td.acoes a:hover {
+    background: var(--verde-medio);
+    color: var(--branco);
+}
+
+/* Mantém o botão alinhado também em telas menores. */
+@media (max-width: 600px) {
+    .tabela-container td.acoes,
+    .tabela-responsiva td.acoes {
+        display: table-cell;
+    }
+
+    .tabela-container td.acoes a,
+    .tabela-responsiva td.acoes a {
+        width: auto;
+    }
+}
