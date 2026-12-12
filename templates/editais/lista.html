@@ -75,6 +75,10 @@
                                     <span class="status status-{{ item.status }}">
                                         {{ item.status | capitalize }}
                                     </span>
+
+                                    <span class="texto-secundario">
+                                        {{ "Exige CAF" if item.exige_caf else "Não exige CAF" }}
+                                    </span>
                                 </td>
 
                                 <td>

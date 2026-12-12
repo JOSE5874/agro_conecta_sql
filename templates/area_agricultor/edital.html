@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ edital.titulo }} - Agro Conecta{% endblock %}
+
+{% block conteudo %}
+
+<div class="pagina-cabecalho">
+    <div>
+        <h1>{{ edital.titulo }}</h1>
+        <p>{{ edital.razao_social }} · {{ edital.municipio }}/{{ edital.uf }}</p>
+    </div>
+
+    <a href="{{ url_for('area_agricultor.editais') }}" class="botao botao-secundario">Voltar</a>
+</div>
+
+<section class="card">
+    {% if edital.descricao %}<p>{{ edital.descricao }}</p>{% endif %}
+    <div class="detalhes-edital">
+        <p><strong>Abertura:</strong> {{ edital.data_abertura.strftime('%d/%m/%Y') }}</p>
+        <p><strong>Encerramento:</strong> {{ edital.data_encerramento.strftime('%d/%m/%Y') }}</p>
+        <p><strong>Status:</strong> {{ edital.status }}</p>
+        <p><strong>Exige CAF:</strong> {{ "Sim" if edital.exige_caf else "Não" }}</p>
+        {% if edital.telefone %}<p><strong>Contato:</strong> {{ edital.telefone }}</p>{% endif %}
+    </div>
+</section>
+
+<section class="card resultado-card">
+    <div class="resultado-cabecalho">
+        <h2>Sua compatibilidade</h2>
+        {% with r = resultado %}{% include "area_agricultor/_situacao.html" %}{% endwith %}
+    </div>
+
+    <p>{{ resultado.mensagem }}</p>
+
+    <p>
+        <strong>Seu CAF:</strong>
+        {% if resultado.tem_caf %}
+            cadastrado ✔
+        {% elif resultado.exige_caf %}
+            não cadastrado ✘ (este edital exige CAF) · <a href="{{ url_for('area_agricultor.meus_dados') }}">Cadastrar CAF</a>
+        {% else %}
+            não cadastrado (este edital não exige)
+        {% endif %}
+    </p>
+
+    {% for pendente in resultado.requisitos_pendentes %}
+        <p class="aviso erro">{{ pendente }}</p>
+    {% endfor %}
+</section>
+
+{% if resultado.total_produtos_edital %}
+<div class="tabela-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Produto pedido</th>
+                <th>Quantidade pedida</th>
+                <th>Você tem</th>
+                <th>Preço máximo/kg</th>
+                <th>Seu preço/kg</th>
+                <th>Resultado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in resultado.produtos_compativeis %}
+            <tr>
+                <td><strong>{{ p.nome }}</strong></td>
+                <td>{{ p.quantidade_solicitada }} {{ p.unidade }}</td>
+                <td>{{ p.quantidade_disponivel }} {{ p.unidade }}</td>
+                <td>{{ "R$ %s" % p.preco_maximo if p.preco_maximo else "-" }}</td>
+                <td>{{ "R$ %s" % p.meu_preco if p.meu_preco else "-" }}</td>
+                <td><span class="status status-ativo">Atende</span></td>
+            </tr>
+            {% endfor %}
+            {% for p in resultado.produtos_insuficientes %}
+            <tr>
+                <td><strong>{{ p.nome }}</strong></td>
+                <td>{{ p.quantidade_solicitada }} {{ p.unidade }}</td>
+                <td>{{ p.quantidade_disponivel }} {{ p.unidade }}</td>
+                <td>{{ "R$ %s" % p.preco_maximo if p.preco_maximo else "-" }}</td>
+                <td>{{ "R$ %s" % p.meu_preco if p.meu_preco else "-" }}</td>
+                <td><span class="status status-parcial">Faltam {{ p.quantidade_faltante }} {{ p.unidade }}</span></td>
+            </tr>
+            {% endfor %}
+            {% for p in resultado.produtos_preco_acima %}
+            <tr>
+                <td><strong>{{ p.nome }}</strong></td>
+                <td>{{ p.quantidade_solicitada }} {{ p.unidade }}</td>
+                <td>{{ p.quantidade_disponivel }} {{ p.unidade }}</td>
+                <td>R$ {{ p.preco_maximo }}</td>
+                <td>R$ {{ p.meu_preco }}</td>
+                <td><span class="status status-parcial">Preço acima do máximo</span></td>
+            </tr>
+            {% endfor %}
+            {% for p in resultado.produtos_faltantes %}
+            <tr>
+                <td><strong>{{ p.nome }}</strong></td>
+                <td>{{ p.quantidade_solicitada }} {{ p.unidade }}</td>
+                <td>-</td>
+                <td>{{ "R$ %s" % p.preco_maximo if p.preco_maximo else "-" }}</td>
+                <td>-</td>
+                <td><span class="status status-incompativel">Você não tem</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<a href="{{ url_for('area_agricultor.produtos') }}" class="botao">Atualizar meus produtos</a>
+{% endif %}
+
+{% endblock %}

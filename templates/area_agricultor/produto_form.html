@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ "Editar produto" if editando else "Cadastrar produto" }} - Agro Conecta{% endblock %}
+
+{% block conteudo %}
+
+<div class="pagina-cabecalho">
+    <div>
+        <h1>{{ "Editar " ~ produto.nome if editando else "Cadastrar produto" }}</h1>
+        <p>Informe quanto você tem disponível e o preço por kg.</p>
+    </div>
+
+    <a href="{{ url_for('area_agricultor.produtos') }}" class="botao botao-secundario">Voltar</a>
+</div>
+
+<div class="produtos-conteudo">
+    <form method="POST">
+
+        {% if not editando %}
+        <div class="campo">
+            <label for="id_produto">Produto *</label>
+            <select name="id_produto" id="id_produto" required>
+                <option value="">Selecione o produto</option>
+                {% for item in catalogo %}
+                <option value="{{ item.id_produto }}" {% if produto.get('id_produto')|string == item.id_produto|string %}selected{% endif %}>
+                    {{ item.nome }} ({{ item.categoria }})
+                </option>
+                {% endfor %}
+                <option value="novo" {% if produto.get('id_produto') == 'novo' %}selected{% endif %}>
+                    + O produto não está na lista (cadastrar novo)
+                </option>
+            </select>
+        </div>
+
+        <fieldset class="card">
+            <legend><strong>Só se escolheu "cadastrar novo"</strong></legend>
+
+            <div class="campo">
+                <label for="novo_nome">Nome do novo produto</label>
+                <input type="text" id="novo_nome" name="novo_nome" maxlength="100"
+                       value="{{ produto.get('novo_nome') or '' }}" placeholder="Ex.: Jerimum">
+            </div>
+
+            <div class="campo">
+                <label for="nova_categoria">Categoria</label>
+                <select name="nova_categoria" id="nova_categoria">
+                    <option value="">Selecione</option>
+                    {% for c in categorias %}
+                    <option value="{{ c }}" {% if produto.get('nova_categoria') == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </fieldset>
+        {% endif %}
+
+        <div class="campo">
+            <label for="quantidade">Quantidade disponível (kg) *</label>
+            <input type="number" id="quantidade" name="quantidade" min="0" step="0.01"
+                   value="{{ produto.get('quantidade') or '' }}" placeholder="Ex.: 150" required>
+        </div>
+
+        <div class="campo">
+            <label for="preco_por_kg">Preço por kg (R$)</label>
+            <input type="number" id="preco_por_kg" name="preco_por_kg" min="0.01" step="0.01"
+                   value="{{ produto.get('preco_por_kg') or '' }}" placeholder="Ex.: 3.50">
+            <small>Se o edital tiver preço máximo, seu preço precisa estar dentro dele.</small>
+        </div>
+
+        <div class="campo">
+            <label for="observacao">Observação</label>
+            <input type="text" id="observacao" name="observacao" maxlength="255"
+                   value="{{ produto.get('observacao') or '' }}" placeholder="Ex.: colheita em março">
+        </div>
+
+        <div class="produtos-acoes">
+            <button type="submit" class="botao">{{ "Salvar alterações" if editando else "Cadastrar produto" }}</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

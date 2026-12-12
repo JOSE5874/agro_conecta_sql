@@ -1,0 +1,55 @@
+{# Campo de município: escolher da lista de prefeituras ou digitar.
+   Usado em agricultores/form.html e area_agricultor/meus_dados.html #}
+
+{% set id_atual = agricultor.get('id_prefeitura') %}
+{% set nome_digitado = '' if id_atual else (agricultor.get('municipio_digitado') or agricultor.get('municipio') or '') %}
+{% set uf_digitada = '' if id_atual else (agricultor.get('uf_digitada') or agricultor.get('uf') or '') %}
+
+<div class="campo">
+    <label for="id_prefeitura">Município *</label>
+    <select name="id_prefeitura" id="id_prefeitura" required>
+        <option value="">Selecione o município</option>
+        {% for p in prefeituras %}
+        <option value="{{ p.id_prefeitura }}" {% if id_atual|string == p.id_prefeitura|string %}selected{% endif %}>
+            {{ p.municipio }}/{{ p.uf }}
+        </option>
+        {% endfor %}
+        <option value="outro" {% if not id_atual and nome_digitado %}selected{% endif %}>
+            Outro (digitar o município)
+        </option>
+    </select>
+    <small>Se o seu município não estiver na lista, escolha "Outro" e digite abaixo.</small>
+</div>
+
+<fieldset class="card" id="municipio-digitado">
+    <legend><strong>Só se escolheu "Outro"</strong></legend>
+
+    <div class="campo">
+        <label for="municipio_digitado">Nome do município</label>
+        <input type="text" id="municipio_digitado" name="municipio_digitado" maxlength="150"
+               value="{{ nome_digitado }}" placeholder="Ex.: Limoeiro">
+    </div>
+
+    <div class="campo">
+        <label for="uf_digitada">UF</label>
+        <select name="uf_digitada" id="uf_digitada">
+            <option value="">Selecione</option>
+            {% for u in ufs %}
+            <option value="{{ u }}" {% if uf_digitada == u %}selected{% endif %}>{{ u }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</fieldset>
+
+<script>
+    // Mostra os campos de digitar só quando "Outro" estiver escolhido
+    (function () {
+        var lista = document.getElementById("id_prefeitura");
+        var bloco = document.getElementById("municipio-digitado");
+        function atualizar() {
+            bloco.style.display = lista.value === "outro" ? "" : "none";
+        }
+        lista.addEventListener("change", atualizar);
+        atualizar();
+    })();
+</script>

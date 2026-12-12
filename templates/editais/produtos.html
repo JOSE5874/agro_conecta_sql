@@ -22,16 +22,6 @@
         </p>
     </section>
 
-    {% with mensagens = get_flashed_messages(with_categories=true) %}
-        {% if mensagens %}
-            {% for categoria, mensagem in mensagens %}
-                <div class="mensagem {{ categoria }}">
-                    {{ mensagem }}
-                </div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
-
     <section class="card">
         <h2>Adicionar produto</h2>
 
@@ -71,6 +61,21 @@
                     >
                 </div>
 
+                <div class="campo">
+                    <label for="preco_maximo_kg">
+                        Preço máximo por kg (R$) - opcional
+                    </label>
+
+                    <input
+                        type="number"
+                        name="preco_maximo_kg"
+                        id="preco_maximo_kg"
+                        min="0.01"
+                        step="0.01"
+                        placeholder="Ex.: 4.50"
+                    >
+                </div>
+
                 <div class="form-acoes">
                     <button type="submit" class="botao">
                         Adicionar produto
@@ -102,6 +107,7 @@
                             <th>Categoria</th>
                             <th>Quantidade solicitada</th>
                             <th>Unidade</th>
+                            <th>Preço máximo/kg</th>
                             <th>Ação</th>
                         </tr>
                     </thead>
@@ -113,6 +119,9 @@
                                 <td>{{ produto.categoria }}</td>
                                 <td>{{ produto.quantidade_solicitada }}</td>
                                 <td>{{ produto.unidade_padrao }}</td>
+                                <td>
+                                    {{ "R$ %s" % produto.preco_maximo_kg if produto.preco_maximo_kg else "-" }}
+                                </td>
                                 <td>
                                     <form
                                         method="POST"

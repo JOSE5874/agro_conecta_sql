@@ -1,5 +1,5 @@
 
-"""Módulo do squad: prefeitura (listar, incluir, editar, inativar).
+"""Módulo do squad: prefeitura (listar, incluir, editar e ver escolas).
  
 Criado a partir de modulos/modelo_modulo.py, seguindo o exemplo de produtores.py.
 """
@@ -49,6 +49,90 @@ def escolas(id_prefeitura):
         (id_prefeitura,),
     )
     return render_template("prefeitura/escolas.html", prefeitura=prefeitura, escolas=escolas)
+
+
+@bp.route("/<int:id_prefeitura>/escolas/nova", methods=["GET", "POST"])
+def nova_escola(id_prefeitura):
+    """Cadastra uma escola vinculada à prefeitura selecionada."""
+
+    prefeitura = consultar_um(
+        "SELECT id_prefeitura, razao_social, municipio, uf "
+        "FROM prefeitura WHERE id_prefeitura = %s",
+        (id_prefeitura,),
+    )
+
+    if prefeitura is None:
+        flash("Prefeitura não encontrada.", "erro")
+        return redirect(url_for("prefeitura.listar"))
+
+    if request.method == "POST":
+        dados = {
+            "nome": request.form.get("nome", "").strip(),
+            "cnpj": request.form.get("cnpj", "").strip() or None,
+            "codigo_inep": request.form.get("codigo_inep", "").strip() or None,
+            "tipo_escola": request.form.get("tipo_escola", "").strip() or None,
+            "nivel_ensino": request.form.get("nivel_ensino", "").strip() or None,
+            "telefone": request.form.get("telefone", "").strip() or None,
+            "email": request.form.get("email", "").strip() or None,
+            "cep": request.form.get("cep", "").strip() or None,
+            "endereco": request.form.get("endereco", "").strip() or None,
+            "numero": request.form.get("numero", "").strip() or None,
+            "complemento": request.form.get("complemento", "").strip() or None,
+            "bairro": request.form.get("bairro", "").strip() or None,
+        }
+
+        if not dados["nome"]:
+            flash("O nome da escola é obrigatório.", "erro")
+            return render_template(
+                "prefeitura/form_escola.html",
+                prefeitura=prefeitura,
+                escola=dados,
+            )
+
+        try:
+            executar(
+                "INSERT INTO escolas ("
+                "id_prefeitura, nome, cnpj, codigo_inep, tipo_escola, "
+                "nivel_ensino, telefone, email, cep, endereco, numero, "
+                "complemento, bairro, cidade, UF"
+                ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    id_prefeitura,
+                    dados["nome"],
+                    dados["cnpj"],
+                    dados["codigo_inep"],
+                    dados["tipo_escola"],
+                    dados["nivel_ensino"],
+                    dados["telefone"],
+                    dados["email"],
+                    dados["cep"],
+                    dados["endereco"],
+                    dados["numero"],
+                    dados["complemento"],
+                    dados["bairro"],
+                    prefeitura["municipio"],
+                    prefeitura["uf"],
+                ),
+            )
+
+            flash("Escola cadastrada com sucesso.", "ok")
+            return redirect(
+                url_for("prefeitura.escolas", id_prefeitura=id_prefeitura)
+            )
+
+        except Error as e:
+            flash(f"Não foi possível cadastrar a escola: {e.msg}", "erro")
+            return render_template(
+                "prefeitura/form_escola.html",
+                prefeitura=prefeitura,
+                escola=dados,
+            )
+
+    return render_template(
+        "prefeitura/form_escola.html",
+        prefeitura=prefeitura,
+        escola={},
+    )
 
 
 @bp.route("/nova", methods=["GET", "POST"])

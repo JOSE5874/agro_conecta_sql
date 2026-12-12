@@ -1,5 +1,25 @@
 {% extends "base.html" %}
 {% block conteudo %}
-  <h1>Bem-vindo</h1>
-  <p>Escolha um módulo no menu.</p>
+
+<div class="pagina-cabecalho">
+  <div>
+    <h1>Bem-vindo ao Agro Conecta</h1>
+    <p>Escolha por onde você quer entrar.</p>
+  </div>
+</div>
+
+<section class="painel-resumo">
+  <div class="card">
+    <h3>Área do Administrador</h3>
+    <p>Gerencie agricultores, produtos, prefeituras e editais.</p>
+    <a href="{{ url_for('administrador') }}" class="botao">Entrar como administrador</a>
+  </div>
+
+  <div class="card">
+    <h3>Área do agricultor</h3>
+    <p>Veja seus dados, seus produtos e os editais compatíveis com você.</p>
+    <a href="{{ url_for('area_agricultor.escolher') }}" class="botao">Entrar como agricultor</a>
+  </div>
+</section>
+
 {% endblock %}

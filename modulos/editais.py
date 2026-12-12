@@ -60,6 +60,7 @@ def listar():
             e.telefone,
             e.data_abertura,
             e.data_encerramento,
+            e.exige_caf,
             e.status,
             p.razao_social,
             p.municipio,
@@ -103,9 +104,10 @@ def novo():
                     telefone,
                     data_abertura,
                     data_encerramento,
+                    exige_caf,
                     status
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, 'aberto')
+                VALUES (%s, %s, %s, %s, %s, %s, %s, 'aberto')
                 """,
                 valores(dados),
             )
@@ -124,7 +126,7 @@ def novo():
 
     return render_template(
         "editais/form.html",
-        edital={},
+        edital={"exige_caf": 1},
         prefeituras=prefeituras,
     )
 
@@ -168,7 +170,8 @@ def editar(id_edital):
                     descricao = %s,
                     telefone = %s,
                     data_abertura = %s,
-                    data_encerramento = %s
+                    data_encerramento = %s,
+                    exige_caf = %s
                 WHERE id_edital = %s
                 """,
                 valores(dados) + (id_edital,),
@@ -237,6 +240,8 @@ def ler_formulario():
         "telefone": f.get("telefone", "").strip(),
         "data_abertura": f.get("data_abertura", "").strip(),
         "data_encerramento": f.get("data_encerramento", "").strip(),
+        # Caixa marcada = exige CAF (1); desmarcada = não exige (0)
+        "exige_caf": 1 if f.get("exige_caf") else 0,
     }
 
 
@@ -250,6 +255,7 @@ def valores(dados):
         dados["telefone"] or None,
         dados["data_abertura"],
         dados["data_encerramento"],
+        dados["exige_caf"],
     )
 
 

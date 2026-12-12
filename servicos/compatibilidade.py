@@ -1,183 +1,212 @@
-
 """
 Motor de compatibilidade
 Agro Conecta
 
-Responsabilidades:
-- Consultar os produtos de um agricultor.
-- Consultar os produtos solicitados por um edital.
-- Comparar os produtos disponíveis com os solicitados.
-- Verificar as quantidades.
-- Retornar o resultado da compatibilidade.
+Compara um agricultor com um edital e diz se ele consegue atender.
+
+Regras:
+- O agricultor precisa estar ativo.
+- O edital precisa estar aberto e dentro do prazo (data de encerramento não passou).
+- Se o edital exige CAF (editais.exige_caf = 1), o agricultor precisa ter CAF.
+- Só contam os produtos ATIVOS do agricultor (agricultor_produto.status = 'ativo').
+- Para cada produto do edital:
+    * atendido: o agricultor tem o produto, na quantidade pedida
+                e com preço até o preço máximo (quando os dois preços existem);
+    * quantidade insuficiente: tem o produto, mas em quantidade menor;
+    * preço acima do máximo: tem o produto, mas cobra mais que o máximo do edital;
+    * faltante: o agricultor não tem o produto.
+
+Situação final:
+- "compativel":   atende todos os produtos e cumpre os requisitos (CAF);
+- "parcial":      atende parte dos produtos (pode fornecer só uma parte);
+- "incompativel": não atende nenhum produto ou não cumpre um requisito.
 """
 
+from datetime import date
 from decimal import Decimal
 
 from db import consultar, consultar_um
 
 
+def _decimal(valor):
+    """Converte o valor do banco para Decimal (ou None)."""
+    if valor is None:
+        return None
+    return Decimal(str(valor))
+
+
 def verificar_compatibilidade(id_agricultor, id_edital):
-    """
-    Verifica se um agricultor atende aos produtos e quantidades
-    solicitados em um edital.
-    """
+    """Verifica se um agricultor atende ao edital. Devolve um dicionário."""
 
     resultado = {
         "id_agricultor": id_agricultor,
         "id_edital": id_edital,
         "compativel": False,
+        "situacao": "incompativel",
         "mensagem": "",
+        "tem_caf": False,
+        "exige_caf": False,
+        "requisitos_pendentes": [],
         "produtos_compativeis": [],
         "produtos_insuficientes": [],
-        "produtos_faltantes": []
+        "produtos_preco_acima": [],
+        "produtos_faltantes": [],
+        "total_produtos_edital": 0,
+        "percentual_atendido": 0,
     }
 
-    # Verifica se o agricultor existe e está ativo.
+    # Agricultor
     agricultor = consultar_um(
         """
-        SELECT id_agricultor, nome, status
+        SELECT id_agricultor, nome, caf, status
         FROM agricultores
         WHERE id_agricultor = %s
         """,
-        (id_agricultor,)
+        (id_agricultor,),
     )
 
     if not agricultor:
         resultado["mensagem"] = "Agricultor não encontrado."
         return resultado
 
-    if agricultor["status"] != "ativo":
-        resultado["mensagem"] = "O agricultor está inativo."
-        return resultado
+    resultado["tem_caf"] = bool(agricultor["caf"])
 
-    # Verifica se o edital existe e está aberto.
+    # Edital
     edital = consultar_um(
         """
-        SELECT id_edital, titulo, status
+        SELECT id_edital, titulo, status, exige_caf, data_encerramento
         FROM editais
         WHERE id_edital = %s
         """,
-        (id_edital,)
+        (id_edital,),
     )
 
     if not edital:
         resultado["mensagem"] = "Edital não encontrado."
         return resultado
 
+    resultado["exige_caf"] = bool(edital["exige_caf"])
+
     if edital["status"] != "aberto":
         resultado["mensagem"] = "O edital não está aberto."
         return resultado
 
-    # Busca os produtos e quantidades disponíveis do agricultor.
+    if edital["data_encerramento"] < date.today():
+        resultado["mensagem"] = "O prazo deste edital já terminou."
+        return resultado
+
+    # Requisitos do agricultor
+    if agricultor["status"] != "ativo":
+        resultado["requisitos_pendentes"].append("O cadastro do agricultor está inativo.")
+
+    if resultado["exige_caf"] and not resultado["tem_caf"]:
+        resultado["requisitos_pendentes"].append(
+            "O edital exige CAF e o agricultor não tem CAF cadastrado."
+        )
+
+    # Produtos ativos do agricultor
     produtos_agricultor = consultar(
         """
         SELECT
-            p.id_produto,
-            p.nome,
-            p.unidade_padrao,
-            ap.quantidade
+            ap.id_produto,
+            ap.quantidade,
+            ap.preco_por_kg
         FROM agricultor_produto ap
         INNER JOIN produtos p
             ON p.id_produto = ap.id_produto
         WHERE ap.id_agricultor = %s
+          AND ap.status = 'ativo'
+          AND p.status = 'ativo'
         """,
-        (id_agricultor,)
+        (id_agricultor,),
     )
 
-    # Busca os produtos e quantidades solicitadas pelo edital.
+    # Produtos pedidos pelo edital
     produtos_edital = consultar(
         """
         SELECT
             p.id_produto,
             p.nome,
             p.unidade_padrao,
-            ep.quantidade_solicitada
+            ep.quantidade_solicitada,
+            ep.preco_maximo_kg
         FROM editais_produto ep
         INNER JOIN produtos p
             ON p.id_produto = ep.id_produto
         WHERE ep.id_edital = %s
+        ORDER BY p.nome
         """,
-        (id_edital,)
+        (id_edital,),
     )
 
     if not produtos_edital:
-        resultado["mensagem"] = (
-            "O edital ainda não possui produtos cadastrados."
-        )
+        resultado["mensagem"] = "O edital ainda não possui produtos cadastrados."
         return resultado
 
-    # Organiza os produtos do agricultor para facilitar a comparação.
-    produtos_disponiveis = {
-        produto["id_produto"]: produto
-        for produto in produtos_agricultor
-    }
+    resultado["total_produtos_edital"] = len(produtos_edital)
 
-    # Compara cada produto solicitado pelo edital.
-    for produto_edital in produtos_edital:
+    disponiveis = {p["id_produto"]: p for p in produtos_agricultor}
 
-        id_produto = produto_edital["id_produto"]
+    for pedido in produtos_edital:
+        item = {
+            "id_produto": pedido["id_produto"],
+            "nome": pedido["nome"],
+            "unidade": pedido["unidade_padrao"],
+            "quantidade_solicitada": _decimal(pedido["quantidade_solicitada"]),
+            "preco_maximo": _decimal(pedido["preco_maximo_kg"]),
+        }
 
-        quantidade_solicitada = Decimal(
-            str(produto_edital["quantidade_solicitada"])
-        )
+        meu = disponiveis.get(pedido["id_produto"])
 
-        produto_agricultor = produtos_disponiveis.get(id_produto)
-
-        # O agricultor não possui o produto solicitado.
-        if produto_agricultor is None:
-
-            resultado["produtos_faltantes"].append({
-                "id_produto": id_produto,
-                "nome": produto_edital["nome"],
-                "unidade": produto_edital["unidade_padrao"],
-                "quantidade_solicitada": quantidade_solicitada
-            })
-
+        # Não tem o produto
+        if meu is None:
+            resultado["produtos_faltantes"].append(item)
             continue
 
-        quantidade_disponivel = Decimal(
-            str(produto_agricultor["quantidade"])
-        )
+        item["quantidade_disponivel"] = _decimal(meu["quantidade"])
+        item["meu_preco"] = _decimal(meu["preco_por_kg"])
 
-        # O agricultor possui o produto, mas não a quantidade necessária.
-        if quantidade_disponivel < quantidade_solicitada:
-
-            resultado["produtos_insuficientes"].append({
-                "id_produto": id_produto,
-                "nome": produto_edital["nome"],
-                "unidade": produto_edital["unidade_padrao"],
-                "quantidade_solicitada": quantidade_solicitada,
-                "quantidade_disponivel": quantidade_disponivel,
-                "quantidade_faltante": (
-                    quantidade_solicitada - quantidade_disponivel
-                )
-            })
-
+        # Tem, mas em quantidade menor
+        if item["quantidade_disponivel"] < item["quantidade_solicitada"]:
+            item["quantidade_faltante"] = (
+                item["quantidade_solicitada"] - item["quantidade_disponivel"]
+            )
+            resultado["produtos_insuficientes"].append(item)
             continue
 
-        # O produto e a quantidade atendem ao edital.
-        resultado["produtos_compativeis"].append({
-            "id_produto": id_produto,
-            "nome": produto_edital["nome"],
-            "unidade": produto_edital["unidade_padrao"],
-            "quantidade_solicitada": quantidade_solicitada,
-            "quantidade_disponivel": quantidade_disponivel
-        })
+        # Tem, mas cobra mais que o preço máximo do edital
+        if (
+            item["preco_maximo"] is not None
+            and item["meu_preco"] is not None
+            and item["meu_preco"] > item["preco_maximo"]
+        ):
+            resultado["produtos_preco_acima"].append(item)
+            continue
 
-    # O agricultor precisa atender a todos os produtos solicitados.
-    if (
-        not resultado["produtos_faltantes"]
-        and not resultado["produtos_insuficientes"]
-    ):
+        resultado["produtos_compativeis"].append(item)
+
+    atendidos = len(resultado["produtos_compativeis"])
+    total = resultado["total_produtos_edital"]
+    resultado["percentual_atendido"] = round(atendidos * 100 / total)
+
+    # Situação final
+    if resultado["requisitos_pendentes"]:
+        resultado["situacao"] = "incompativel"
+        resultado["mensagem"] = "Há requisitos pendentes: " + " ".join(
+            resultado["requisitos_pendentes"]
+        )
+    elif atendidos == total:
+        resultado["situacao"] = "compativel"
         resultado["compativel"] = True
+        resultado["mensagem"] = "Atende a todos os produtos do edital."
+    elif atendidos > 0:
+        resultado["situacao"] = "parcial"
         resultado["mensagem"] = (
-            "Agricultor compatível com o edital."
+            f"Atende {atendidos} de {total} produtos do edital "
+            "e pode participar fornecendo parte dos itens."
         )
-
     else:
-        resultado["mensagem"] = (
-            "Agricultor não atende a todos os requisitos de produtos "
-            "e quantidades do edital."
-        )
+        resultado["situacao"] = "incompativel"
+        resultado["mensagem"] = "Não atende nenhum produto do edital."
 
     return resultado

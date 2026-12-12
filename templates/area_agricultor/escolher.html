@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block titulo %}Área do agricultor - Agro Conecta{% endblock %}
+
+{% block conteudo %}
+
+<div class="pagina-cabecalho">
+    <div>
+        <h1>Área do agricultor</h1>
+        <p>Escolha o seu nome para ver seus dados, seus produtos e os editais compatíveis.</p>
+    </div>
+</div>
+
+<div class="produtos-conteudo">
+    <form method="GET" action="{{ url_for('area_agricultor.escolher') }}">
+        <div class="campo">
+            <label for="id_agricultor">Agricultor</label>
+            <select name="id_agricultor" id="id_agricultor" required>
+                <option value="">Selecione o seu nome</option>
+                {% for a in agricultores %}
+                <option value="{{ a.id_agricultor }}">
+                    {{ a.nome }} - {{ a.municipio }}/{{ a.uf }}{% if a.status != 'ativo' %} (inativo){% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="produtos-acoes">
+            <button type="submit" class="botao">Abrir minha área</button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

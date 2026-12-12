@@ -138,35 +138,7 @@
         </div>
 
         <h2>Localização</h2>
-
-        <div class="campo">
-            <label for="municipio">Município *</label>
-
-            <input
-                type="text"
-                id="municipio"
-                name="municipio"
-                maxlength="150"
-                value="{{ agricultor.get('municipio', '') }}"
-                placeholder="Nome do município"
-                required
-            >
-        </div>
-
-        <div class="campo">
-            <label for="uf">UF *</label>
-
-            <input
-                type="text"
-                id="uf"
-                name="uf"
-                maxlength="2"
-                value="{{ agricultor.get('uf', '') }}"
-                placeholder="PE"
-                required
-            >
-        </div>
-
+        {% include "agricultores/_municipio.html" %}
         <div class="campo">
             <label for="cep">CEP</label>
 

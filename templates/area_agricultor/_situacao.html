@@ -1,0 +1,8 @@
+{# Selo com a situação da compatibilidade. Use: {% include "area_agricultor/_situacao.html" %} com a variável r #}
+{% if r.situacao == "compativel" %}
+    <span class="status status-ativo">Compatível</span>
+{% elif r.situacao == "parcial" %}
+    <span class="status status-parcial">Parcial ({{ r.percentual_atendido }}%)</span>
+{% else %}
+    <span class="status status-incompativel">Não compatível</span>
+{% endif %}

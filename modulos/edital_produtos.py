@@ -36,6 +36,7 @@ bp = Blueprint(
 @bp.route("/", methods=["GET", "POST"])
 def listar(id_edital):
 
+    # Buscar edital
     edital = consultar_um(
         """
         SELECT id_edital, titulo, status
@@ -50,14 +51,25 @@ def listar(id_edital):
         return redirect(url_for("editais.listar"))
 
     if edital["status"] != "aberto":
-        flash("Só é possível alterar produtos de editais abertos.", "erro")
+        flash(
+            "Só é possível alterar produtos de editais abertos.",
+            "erro"
+        )
         return redirect(url_for("editais.listar"))
 
+    # Adicionar produto ao edital
     if request.method == "POST":
 
-        id_produto = request.form.get("id_produto", "").strip()
+        id_produto = request.form.get(
+            "id_produto", ""
+        ).strip()
+
         quantidade = request.form.get(
             "quantidade_solicitada", ""
+        ).strip()
+
+        preco_maximo = request.form.get(
+            "preco_maximo_kg", ""
         ).strip()
 
         try:
@@ -67,19 +79,41 @@ def listar(id_edital):
                 quantidade.replace(",", ".")
             )
 
-            if id_produto <= 0 or quantidade <= 0:
+            if (
+                id_produto <= 0
+                or quantidade <= 0
+                or quantidade.as_tuple().exponent < -2
+                or quantidade > Decimal("99999999.99")
+            ):
                 raise ValueError
+
+            # Preço máximo por kg é opcional
+            if preco_maximo:
+                preco_maximo = Decimal(preco_maximo.replace(",", "."))
+
+                if (
+                    preco_maximo <= 0
+                    or preco_maximo.as_tuple().exponent < -2
+                    or preco_maximo > Decimal("99999999.99")
+                ):
+                    raise ValueError
+            else:
+                preco_maximo = None
 
         except (ValueError, InvalidOperation):
             flash(
-                "Selecione um produto e informe uma quantidade maior que zero.",
+                "Selecione um produto e informe uma quantidade (e um preço, se usar) maior que zero.",
                 "erro"
             )
 
             return redirect(
-                url_for("edital_produtos.listar", id_edital=id_edital)
+                url_for(
+                    "edital_produtos.listar",
+                    id_edital=id_edital
+                )
             )
 
+        # Verificar se produto existe
         produto = consultar_um(
             """
             SELECT id_produto
@@ -93,9 +127,13 @@ def listar(id_edital):
             flash("Produto não encontrado.", "erro")
 
             return redirect(
-                url_for("edital_produtos.listar", id_edital=id_edital)
+                url_for(
+                    "edital_produtos.listar",
+                    id_edital=id_edital
+                )
             )
 
+        # Verificar se produto já está cadastrado no edital
         existente = consultar_um(
             """
             SELECT id_produto
@@ -113,9 +151,13 @@ def listar(id_edital):
             )
 
             return redirect(
-                url_for("edital_produtos.listar", id_edital=id_edital)
+                url_for(
+                    "edital_produtos.listar",
+                    id_edital=id_edital
+                )
             )
 
+        # Inserir produto
         try:
             executar(
                 """
@@ -123,25 +165,38 @@ def listar(id_edital):
                 (
                     id_edital,
                     id_produto,
-                    quantidade_solicitada
+                    quantidade_solicitada,
+                    preco_maximo_kg
                 )
-                VALUES (%s, %s, %s)
+                VALUES (%s, %s, %s, %s)
                 """,
-                (id_edital, id_produto, str(quantidade))
+                (
+                    id_edital,
+                    id_produto,
+                    str(quantidade),
+                    str(preco_maximo) if preco_maximo is not None else None
+                )
             )
 
-            flash("Produto adicionado ao edital com sucesso!", "ok")
-
-        except Error as erro:
             flash(
-                f"Não foi possível adicionar o produto: {erro.msg}",
+                "Produto adicionado ao edital com sucesso!",
+                "ok"
+            )
+
+        except Error:
+            flash(
+                "Não foi possível adicionar o produto ao edital.",
                 "erro"
             )
 
         return redirect(
-            url_for("edital_produtos.listar", id_edital=id_edital)
+            url_for(
+                "edital_produtos.listar",
+                id_edital=id_edital
+            )
         )
 
+    # Listar produtos do edital
     produtos_edital = consultar(
         """
         SELECT
@@ -149,7 +204,8 @@ def listar(id_edital):
             p.nome,
             p.categoria,
             p.unidade_padrao,
-            ep.quantidade_solicitada
+            ep.quantidade_solicitada,
+            ep.preco_maximo_kg
         FROM editais_produto ep
         INNER JOIN produtos p
             ON p.id_produto = ep.id_produto
@@ -159,6 +215,7 @@ def listar(id_edital):
         (id_edital,)
     )
 
+    # Listar catálogo de produtos
     catalogo = consultar(
         """
         SELECT
@@ -167,6 +224,7 @@ def listar(id_edital):
             categoria,
             unidade_padrao
         FROM produtos
+        WHERE status = 'ativo'
         ORDER BY nome
         """
     )
@@ -180,6 +238,7 @@ def listar(id_edital):
     )
 
 
+# Remover produto do edital
 @bp.route("/remover/<int:id_produto>", methods=["POST"])
 def remover(id_edital, id_produto):
 
@@ -196,7 +255,10 @@ def remover(id_edital, id_produto):
         flash("Edital não encontrado.", "erro")
 
     elif edital["status"] != "aberto":
-        flash("Não é possível alterar um edital que não está aberto.", "erro")
+        flash(
+            "Não é possível alterar um edital que não está aberto.",
+            "erro"
+        )
 
     else:
         try:
@@ -209,14 +271,20 @@ def remover(id_edital, id_produto):
                 (id_edital, id_produto)
             )
 
-            flash("Produto removido do edital.", "ok")
-
-        except Error as erro:
             flash(
-                f"Não foi possível remover o produto: {erro.msg}",
+                "Produto removido do edital.",
+                "ok"
+            )
+
+        except Error:
+            flash(
+                "Não foi possível remover o produto.",
                 "erro"
             )
 
     return redirect(
-        url_for("edital_produtos.listar", id_edital=id_edital)
+        url_for(
+            "edital_produtos.listar",
+            id_edital=id_edital
+        )
     )

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block titulo %}Editais e compatibilidade - Agro Conecta{% endblock %}
+
+{% block conteudo %}
+
+<div class="pagina-cabecalho">
+    <div>
+        <h1>Editais abertos</h1>
+        <p>Veja quais editais você consegue atender com os produtos que cadastrou.</p>
+    </div>
+
+    <a href="{{ url_for('area_agricultor.painel') }}" class="botao botao-secundario">Voltar</a>
+</div>
+
+<div class="card {{ 'caf-ok' if agricultor.caf else 'caf-pendente' }}">
+    <strong>CAF:</strong>
+    {% if agricultor.caf %}
+        cadastrado (nº {{ agricultor.caf }}).
+    {% else %}
+        você não tem CAF cadastrado. Editais que exigem CAF vão aparecer como não compatíveis.
+        <a href="{{ url_for('area_agricultor.meus_dados') }}">Cadastrar CAF</a>
+    {% endif %}
+</div>
+
+{% if resultados %}
+<div class="lista-resultados">
+    {% for r in resultados %}
+    <article class="card resultado-card">
+        <div class="resultado-cabecalho">
+            <div>
+                <h3>{{ r.edital.titulo }}</h3>
+                <p>
+                    {{ r.edital.municipio }}/{{ r.edital.uf }}
+                    {% if r.meu_municipio %}(seu município){% endif %}
+                    · encerra em {{ r.edital.data_encerramento.strftime('%d/%m/%Y') }}
+                    · {{ "exige CAF" if r.exige_caf else "não exige CAF" }}
+                </p>
+            </div>
+            {% include "area_agricultor/_situacao.html" %}
+        </div>
+
+        <p>{{ r.mensagem }}</p>
+
+        {% if r.total_produtos_edital %}
+        <p class="texto-secundario">
+            {{ r.produtos_compativeis|length }} atendido{{ "s" if r.produtos_compativeis|length != 1 }}
+            · {{ r.produtos_insuficientes|length }} com quantidade insuficiente
+            · {{ r.produtos_preco_acima|length }} com preço acima do máximo
+            · {{ r.produtos_faltantes|length }} que você não tem
+        </p>
+        {% endif %}
+
+        <a href="{{ url_for('area_agricultor.edital', id_edital=r.id_edital) }}" class="botao botao-secundario">Ver detalhes</a>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card"><p>Não há editais abertos no momento.</p></div>
+{% endif %}
+
+{% endblock %}

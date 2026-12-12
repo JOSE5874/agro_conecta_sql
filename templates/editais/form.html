@@ -111,6 +111,19 @@
 
         </div>
 
+        <div class="campo-checkbox">
+            <input
+                type="checkbox"
+                id="exige_caf"
+                name="exige_caf"
+                value="1"
+                {% if edital.get("exige_caf") %}checked{% endif %}
+            >
+            <label for="exige_caf">
+                Exige CAF (Cadastro da Agricultura Familiar) do agricultor
+            </label>
+        </div>
+
         <p class="texto-obrigatorio">
             * Campos obrigatórios
         </p>

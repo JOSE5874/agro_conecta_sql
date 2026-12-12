@@ -389,7 +389,6 @@ td form {
     border-radius: 20px;
     font-size: 12px;
     font-weight: 700;
-    text-transform: capitalize;
 }
 
 .status-ativo,
@@ -666,4 +665,198 @@ a:focus-visible {
     *::after {
         transition: none !important;
     }
+}
+
+/* =========================================
+   COMPATIBILIDADE PARCIAL E ÁREA DO AGRICULTOR
+========================================= */
+
+.status-parcial {
+    background: #FFF4D6;
+    color: #7A5A00;
+}
+
+.status-incompativel {
+    background: var(--erro);
+    color: #8A2F29;
+}
+
+.painel-resumo {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.painel-resumo .card {
+    margin-bottom: 0;
+}
+
+.caf-ok {
+    border-left: 5px solid var(--verde-medio);
+}
+
+.caf-pendente {
+    border-left: 5px solid #C9932B;
+}
+
+.campo-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 19px;
+}
+
+.campo-checkbox input {
+    width: auto;
+    min-height: auto;
+}
+
+.campo-checkbox label {
+    margin: 0;
+}
+
+.zona-perigo {
+    border: 1px solid #E9B8B3;
+}
+
+/* =========================================
+   LOGO NO CABEÇALHO
+========================================= */
+
+header .logo {
+    display: inline-flex;
+    align-items: center;
+    background: var(--branco);
+    padding: 6px 14px;
+    border-radius: 10px;
+}
+
+header .logo img {
+    display: block;
+    height: 44px;
+    width: auto;
+}
+
+@media (max-width: 600px) {
+    header .logo img {
+        height: 36px;
+    }
+}
+
+/* =========================================
+   AÇÕES DAS TABELAS
+========================================= */
+
+/* Mantém a célula de ações no comportamento normal de uma tabela. */
+.tabela-container td.acoes,
+.tabela-responsiva td.acoes {
+    display: table-cell;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* Apresenta o link Editar como um botão. */
+.tabela-container td.acoes a,
+.tabela-responsiva td.acoes a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 8px 14px;
+    background: var(--verde-escuro);
+    color: var(--branco);
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.tabela-container td.acoes a:hover,
+.tabela-responsiva td.acoes a:hover {
+    background: var(--verde-medio);
+    color: var(--branco);
+}
+
+/* Mantém o botão alinhado também em telas menores. */
+@media (max-width: 600px) {
+    .tabela-container td.acoes,
+    .tabela-responsiva td.acoes {
+        display: table-cell;
+    }
+
+    .tabela-container td.acoes a,
+    .tabela-responsiva td.acoes a {
+        width: auto;
+    }
+}
+
+
+/* =========================================
+   CORREÇÃO DA BORDA DA TABELA DE EDITAIS
+========================================= */
+
+/* =========================================
+   TABELA DE EDITAIS
+========================================= */
+
+.tabela-container {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.tabela-responsiva {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #dce5d8;
+    border-radius: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    box-sizing: border-box;
+    background: #fff;
+}
+
+.tabela-responsiva table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+.tabela-responsiva th,
+.tabela-responsiva td {
+    box-sizing: border-box;
+}
+
+.tabela-responsiva tbody tr:last-child td {
+    border-bottom: none;
+}
+
+
+/* =========================================
+   CARDS DA ÁREA DO ADMINISTRADOR
+========================================= */
+
+.painel-resumo {
+    align-items: stretch;
+}
+
+.painel-resumo .card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.painel-resumo .card .botao {
+    margin-top: auto;
 }

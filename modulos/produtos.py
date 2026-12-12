@@ -30,12 +30,7 @@ CATEGORIAS = [
 
 
 UNIDADES = [
-    "kg",
-    "maço",
-    "unidade",
-    "dúzia",
-    "litro",
-    "saco"
+    "kg"
 ]
 
 

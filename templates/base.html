@@ -8,15 +8,34 @@
 </head>
 <body>
   <header>
-    <strong>Agro Conecta</strong>
+    <a href="{{ url_for('inicio') }}" class="logo">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="Agro Conecta">
+    </a>
 
-<nav>
-    <a href="{{ url_for('inicio') }}">Início</a>
-    <a href="{{ url_for('agricultores.listar') }}">Agricultores</a>
-    <a href="{{ url_for('produtos.listar') }}">Produtos</a>
-    <a href="{{ url_for('prefeitura.listar') }}">Prefeitura</a>
-    <a href="{{ url_for('editais.listar') }}">Editais</a>
-</nav>
+    {# O menu muda conforme a área em que a pessoa está #}
+    {% set modulos_admin = ['prefeitura', 'agricultores', 'produtos', 'editais', 'compatibilidade', 'edital_produtos'] %}
+
+    <nav>
+    {% if request.blueprint == 'area_agricultor' and g.agricultor %}
+
+        {# Menu da Área do agricultor #}
+        <a href="{{ url_for('area_agricultor.painel') }}">Início</a>
+        <a href="{{ url_for('area_agricultor.meus_dados') }}">Meus dados</a>
+        <a href="{{ url_for('area_agricultor.produtos') }}">Meus produtos</a>
+        <a href="{{ url_for('area_agricultor.editais') }}">Editais compatíveis</a>
+        <a href="{{ url_for('inicio') }}">Sair</a>
+
+    {% elif request.blueprint in modulos_admin or request.endpoint == 'administrador' %}
+
+        {# Menu da Área do Administrador #}
+        <a href="{{ url_for('inicio') }}">Sair</a>
+
+    {% else %}
+
+        {# Menu original #}
+
+    {% endif %}
+    </nav>
 
   </header>
   <main>
