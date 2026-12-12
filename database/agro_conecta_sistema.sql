@@ -5,8 +5,8 @@
 -- - editais e editais_produto usando a chave id_edital;
 -- - editais.exige_caf (1 = o edital exige CAF do agricultor);
 -- - preço por kg nos produtos do agricultor e preço máximo nos editais;
--- - agricultor com município da lista (id_prefeitura) OU digitado
---   (colunas municipio e uf), como o João Silva de Limoeiro/PE;
+-- - agricultores vinculados a uma prefeitura por id_prefeitura;
+-- - cidade e UF armazenadas separadamente na tabela escolas;
 -- - dados de demonstração da compatibilidade.
 --
 -- ATENÇÃO: a primeira linha APAGA o banco agro_conecta_sistema
@@ -292,13 +292,28 @@ INSERT INTO prefeitura (
     'Centro',
     '8136541109',
     'ouvidoria@salgadinho.pe.gov.br'
+),
+(
+    '11097292000149',
+    'Prefeitura Municipal de Limoeiro',
+    'Limoeiro',
+    '2608909',
+    'PE',
+    'Não informado',
+    '55702005',
+    'Praça Comendador Pestana',
+    '113',
+    'Palácio Francisco Heráclio do Rego',
+    'Centro',
+    NULL,
+    'ouvidoria@limoeiro.pe.gov.br'
 );
 
 
 -- Inserção de dados na tabela Agricultores
 
--- O município do agricultor vem da tabela Prefeitura (campo id_prefeitura)
--- ou é digitado (campos municipio e uf), quando não está na lista.
+-- O município do agricultor é obtido pelo relacionamento com Prefeitura
+-- usando id_prefeitura. Cidade e UF não são digitadas manualmente.
 
 INSERT INTO agricultores (
     id_prefeitura,
@@ -434,11 +449,17 @@ INSERT INTO agricultores (
 );
 
 
--- João Silva é de Limoeiro/PE, município que não está na lista de prefeituras
--- (fica sem id_prefeitura e com o município digitado)
+-- João Silva fica vinculado à Prefeitura Municipal de Limoeiro
 
 UPDATE agricultores
-SET id_prefeitura = NULL, municipio = 'Limoeiro', uf = 'PE'
+SET
+    id_prefeitura = (
+        SELECT id_prefeitura
+        FROM prefeitura
+        WHERE codigo_ibge = '2608909'
+    ),
+    municipio = NULL,
+    uf = NULL
 WHERE id_agricultor = 1;
 
 
@@ -662,6 +683,50 @@ INSERT INTO escolas (
 );
 
 
+-- Inserção da escola da Prefeitura Municipal de Limoeiro
+
+INSERT INTO escolas (
+    id_prefeitura,
+    nome,
+    cnpj,
+    codigo_inep,
+    tipo_escola,
+    nivel_ensino,
+    telefone,
+    email,
+    cep,
+    endereco,
+    numero,
+    complemento,
+    bairro,
+    cidade,
+    UF
+)
+SELECT
+    p.id_prefeitura,
+    'Escola Municipal Nossa Senhora dos Anjos',
+    NULL,
+    '26069539',
+    'Pública Municipal',
+    'Educação Infantil e Ensino Fundamental',
+    '81991920636',
+    NULL,
+    '55704184',
+    'Rua do Alecrim',
+    '184',
+    NULL,
+    'São Sebastião',
+    'Limoeiro',
+    'PE'
+FROM prefeitura AS p
+WHERE p.codigo_ibge = '2608909'
+AND NOT EXISTS (
+    SELECT 1
+    FROM escolas AS e
+    WHERE e.codigo_inep = '26069539'
+);
+
+
 -- Visualização dos dados cadastrados
 
 SHOW TABLES;
@@ -760,3 +825,146 @@ SELECT
 FROM editais e
 INNER JOIN prefeitura pr
     ON e.id_prefeitura = pr.id_prefeitura;
+
+
+-- =====================================================================
+-- EDITAL COMPATÍVEL COM JOÃO SILVA - PREFEITURA DE LIMOEIRO/PE
+--
+-- O edital solicita exatamente os três produtos ativos cadastrados
+-- para João Silva, respeitando as quantidades disponíveis e os preços
+-- por kg informados em agricultor_produto.
+--
+-- João Silva:
+-- Macaxeira:    200 kg a R$ 3,50/kg
+-- Coentro:       80 kg a R$ 8,00/kg
+-- Banana prata: 150 kg a R$ 4,20/kg
+--
+-- Orçamento total estimado: R$ 1.930,00
+-- CAF exigido: SIM (João Silva possui CAF cadastrado)
+-- =====================================================================
+
+-- Cadastro do edital para a Prefeitura de Limoeiro.
+-- O NOT EXISTS evita cadastrar novamente o mesmo edital ao executar
+-- este trecho mais de uma vez.
+
+INSERT INTO editais (
+    id_prefeitura,
+    titulo,
+    descricao,
+    telefone,
+    data_abertura,
+    data_encerramento,
+    orcamento_total,
+    exige_caf,
+    status
+)
+SELECT
+    p.id_prefeitura,
+    '001/2027 - Chamada Pública para Aquisição de Produtos da Agricultura Familiar',
+    'Chamada pública da Prefeitura Municipal de Limoeiro/PE para aquisição de gêneros alimentícios da agricultura familiar destinados ao atendimento da alimentação escolar. Esta chamada contempla macaxeira, coentro e banana prata, produtos disponíveis na produção do agricultor familiar João Silva. As quantidades e os preços máximos foram definidos com base no cadastro de disponibilidade do agricultor.',
+    NULL,
+    '2027-01-05',
+    '2027-02-05',
+    1930.00,
+    TRUE,
+    'aberto'
+FROM prefeitura AS p
+WHERE p.codigo_ibge = '2608909'
+AND NOT EXISTS (
+    SELECT 1
+    FROM editais AS e
+    WHERE e.id_prefeitura = p.id_prefeitura
+      AND e.titulo = '001/2027 - Chamada Pública para Aquisição de Produtos da Agricultura Familiar'
+);
+
+-- Vincula ao edital somente os três produtos cadastrados para João Silva.
+-- As quantidades solicitadas não ultrapassam a disponibilidade dele.
+-- O preço máximo do edital é igual ao preço por kg cadastrado pelo agricultor.
+
+INSERT INTO editais_produto (
+    id_edital,
+    id_produto,
+    quantidade_solicitada,
+    preco_maximo_kg
+)
+SELECT
+    e.id_edital,
+    p.id_produto,
+    dados.quantidade_solicitada,
+    dados.preco_maximo_kg
+FROM editais AS e
+INNER JOIN prefeitura AS pref
+    ON e.id_prefeitura = pref.id_prefeitura
+INNER JOIN (
+    SELECT 'Macaxeira' AS nome_produto, 200.00 AS quantidade_solicitada, 3.50 AS preco_maximo_kg
+    UNION ALL
+    SELECT 'Coentro', 80.00, 8.00
+    UNION ALL
+    SELECT 'Banana prata', 150.00, 4.20
+) AS dados
+    ON 1 = 1
+INNER JOIN produtos AS p
+    ON p.nome = dados.nome_produto
+INNER JOIN agricultor_produto AS ap
+    ON ap.id_produto = p.id_produto
+INNER JOIN agricultores AS a
+    ON a.id_agricultor = ap.id_agricultor
+WHERE pref.codigo_ibge = '2608909'
+  AND e.titulo = '001/2027 - Chamada Pública para Aquisição de Produtos da Agricultura Familiar'
+  AND a.id_agricultor = 1
+  AND a.status = 'ativo'
+  AND ap.status = 'ativo'
+  AND ap.quantidade >= dados.quantidade_solicitada
+  AND ap.preco_por_kg <= dados.preco_maximo_kg
+  AND NOT EXISTS (
+      SELECT 1
+      FROM editais_produto AS ep
+      WHERE ep.id_edital = e.id_edital
+        AND ep.id_produto = p.id_produto
+  );
+
+-- Conferência: edital, prefeitura, exigência de CAF e orçamento.
+
+SELECT
+    e.id_edital,
+    e.titulo,
+    pref.municipio,
+    pref.uf,
+    e.data_abertura,
+    e.data_encerramento,
+    e.orcamento_total,
+    e.exige_caf,
+    e.status
+FROM editais AS e
+INNER JOIN prefeitura AS pref
+    ON pref.id_prefeitura = e.id_prefeitura
+WHERE pref.codigo_ibge = '2608909'
+  AND e.titulo = '001/2027 - Chamada Pública para Aquisição de Produtos da Agricultura Familiar';
+
+-- Conferência: produtos do edital comparados com a disponibilidade
+-- e o preço cadastrado por João Silva.
+
+SELECT
+    a.nome AS agricultor,
+    p.nome AS produto,
+    ep.quantidade_solicitada,
+    ap.quantidade AS quantidade_disponivel,
+    p.unidade_padrao AS unidade,
+    ep.preco_maximo_kg,
+    ap.preco_por_kg AS preco_do_agricultor,
+    (ep.quantidade_solicitada * ep.preco_maximo_kg) AS valor_total_produto
+FROM editais_produto AS ep
+INNER JOIN editais AS e
+    ON e.id_edital = ep.id_edital
+INNER JOIN prefeitura AS pref
+    ON pref.id_prefeitura = e.id_prefeitura
+INNER JOIN produtos AS p
+    ON p.id_produto = ep.id_produto
+INNER JOIN agricultor_produto AS ap
+    ON ap.id_produto = p.id_produto
+INNER JOIN agricultores AS a
+    ON a.id_agricultor = ap.id_agricultor
+WHERE pref.codigo_ibge = '2608909'
+  AND e.titulo = '001/2027 - Chamada Pública para Aquisição de Produtos da Agricultura Familiar'
+  AND a.id_agricultor = 1
+ORDER BY p.nome;
