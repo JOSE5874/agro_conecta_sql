@@ -28,11 +28,6 @@
     {% elif request.blueprint in modulos_admin or request.endpoint == 'administrador' %}
 
         {# Menu da Área do Administrador #}
-        <a href="{{ url_for('administrador') }}">Administrador</a>
-        <a href="{{ url_for('agricultores.listar') }}">Agricultores</a>
-        <a href="{{ url_for('produtos.listar') }}">Produtos</a>
-        <a href="{{ url_for('prefeitura.listar') }}">Prefeitura</a>
-        <a href="{{ url_for('editais.listar') }}">Editais</a>
         <a href="{{ url_for('inicio') }}">Sair</a>
 
     {% else %}
