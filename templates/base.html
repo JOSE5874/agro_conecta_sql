@@ -11,7 +11,6 @@
     <a href="{{ url_for('inicio') }}" class="logo">
       <img src="{{ url_for('static', filename='logo.png') }}" alt="Agro Conecta">
     </a>
-    <strong>Agro Conecta</strong>
 
     {# O menu muda conforme a área em que a pessoa está #}
     {% set modulos_admin = ['prefeitura', 'agricultores', 'produtos', 'editais', 'compatibilidade', 'edital_produtos'] %}
@@ -39,9 +38,6 @@
     {% else %}
 
         {# Menu original #}
-        <a href="{{ url_for('inicio') }}">Início</a>
-        <a href="{{ url_for('administrador') }}">Área do Administrador</a>
-        <a href="{{ url_for('area_agricultor.escolher') }}">Área do agricultor</a>
 
     {% endif %}
     </nav>
