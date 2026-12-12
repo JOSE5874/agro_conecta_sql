@@ -793,3 +793,51 @@ header .logo img {
         width: auto;
     }
 }
+
+
+/* =========================================
+   CORREÇÃO DA BORDA DA TABELA DE EDITAIS
+========================================= */
+
+/* =========================================
+   TABELA DE EDITAIS
+========================================= */
+
+.tabela-container {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.tabela-responsiva {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #dce5d8;
+    border-radius: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    box-sizing: border-box;
+    background: #fff;
+}
+
+.tabela-responsiva table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+.tabela-responsiva th,
+.tabela-responsiva td {
+    box-sizing: border-box;
+}
+
+.tabela-responsiva tbody tr:last-child td {
+    border-bottom: none;
+}
