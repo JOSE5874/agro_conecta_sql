@@ -120,12 +120,10 @@
             estabelecidas no edital.
         </p>
 
+
+
         {# ---------------- DOCUMENTOS ---------------- #}
         <h3>1. Documentos necessários</h3>
-        <p class="texto-secundario">
-            Envie fotos nítidas ou arquivos PDF, sem cortes e com todas as informações visíveis.
-            Formatos: PDF, JPG ou PNG. Campos com * são obrigatórios.
-        </p>
 
         {# A ordem da lista DOCUMENTOS (modulos/propostas.py) define os grupos #}
         {% set grupos = [
@@ -299,6 +297,9 @@
             A participação dependerá da análise e do cumprimento dos critérios estabelecidos no edital.
         </p>
 
+                {# ---------------- LGPD ---------------- #}
+        {% include "area_agricultor/aviso_lgpd.html" %}
+        
         <div class="form-acoes">
             <button type="submit" class="botao" id="botao-enviar">Enviar proposta</button>
             <button type="button" class="botao botao-secundario" id="botao-cancelar">Cancelar</button>

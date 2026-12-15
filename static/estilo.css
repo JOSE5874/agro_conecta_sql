@@ -1052,3 +1052,56 @@ header .logo img {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =========================================
+   AVISO DE PRIVACIDADE (LGPD)
+========================================= */
+
+.caixa-lgpd {
+    margin: 22px 0 26px;
+    padding: 18px 20px;
+    border: 1px solid var(--borda);
+    border-left: 5px solid var(--verde-medio);
+    border-radius: 0;
+    background: var(--fundo);
+}
+
+.caixa-lgpd h3 {
+    margin-top: 0;
+}
+
+.caixa-lgpd p {
+    margin-bottom: 10px;
+}
+
+.lgpd-resumo {
+    margin: 0 0 14px 20px;
+}
+
+.lgpd-resumo li {
+    margin-bottom: 4px;
+}
+
+.lgpd-detalhes {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: #FFFFFF;
+    border: 1px solid var(--borda);
+    border-radius: 7px;
+}
+
+.lgpd-detalhes summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--verde-escuro);
+}
+
+.lgpd-detalhes h4 {
+    margin: 16px 0 6px;
+    color: var(--marrom);
+}
+
+.lgpd-detalhes ul {
+    margin: 0 0 10px 20px;
+}

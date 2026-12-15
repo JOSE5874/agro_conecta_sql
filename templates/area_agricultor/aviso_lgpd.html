@@ -1,0 +1,92 @@
+{# Aviso de Privacidade (LGPD - Lei nº 13.709/2018)
+   Mostrado no formulário da proposta, antes do envio dos documentos.
+   Só HTML: o navegador não deixa enviar sem marcar a caixa. #}
+
+<section class="caixa-lgpd" id="aviso-lgpd">
+    <h3>Proteção dos seus dados pessoais (LGPD)</h3>
+
+    <p>
+        Para participar do edital você vai enviar dados pessoais e cópias de documentos
+        (RG, CPF, comprovante de residência, CAF e certidões). A <strong>{{ edital.razao_social }}</strong>
+        usa essas informações <strong>somente para analisar sua participação neste edital</strong>,
+        conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
+    </p>
+
+    <ul class="lgpd-resumo">
+        <li>Seus documentos são apagados automaticamente do sistema em <strong>{{ data_exclusao.strftime('%d/%m/%Y') }}</strong>.</li>
+        <li>Seus dados não são vendidos nem usados para propaganda.</li>
+        <li>Você pode pedir para ver, corrigir ou apagar seus dados a qualquer momento.</li>
+    </ul>
+
+    <details class="lgpd-detalhes">
+        <summary>Ler o Aviso de Privacidade completo</summary>
+
+        <h4>1. Quem é responsável pelos seus dados</h4>
+        <p>
+            A <strong>{{ edital.razao_social }}</strong>, que publicou o edital, é a controladora dos dados,
+            ou seja, é quem decide como eles são usados. O Agro Conecta é o sistema usado para receber
+            as propostas.
+        </p>
+
+        <h4>2. Quais dados são coletados</h4>
+        <ul>
+            <li><strong>Identificação:</strong> nome completo, CPF, número do CAF, endereço, telefone e município.</li>
+            <li><strong>Produção:</strong> produtos oferecidos, quantidades, preços, local de cultivo e período de disponibilidade.</li>
+            <li><strong>Documentos enviados:</strong> RG, CPF, comprovante de residência, CAF, declarações e certidões.</li>
+        </ul>
+
+        <h4>3. Para que os dados são usados</h4>
+        <ul>
+            <li>Conferir se você cumpre as exigências do edital da agricultura familiar.</li>
+            <li>Analisar sua proposta de venda e entrar em contato com você sobre ela.</li>
+            <li>Fazer a contratação e a prestação de contas, caso a proposta seja aprovada.</li>
+        </ul>
+        <p>
+            O uso desses dados é necessário para a execução de políticas públicas e para o cumprimento
+            de obrigações legais da Prefeitura (art. 7º, incisos II e III, e art. 23 da LGPD).
+            Sem eles não é possível analisar a proposta.
+        </p>
+
+        <h4>4. Com quem os dados são compartilhados</h4>
+        <p>
+            Os dados são vistos apenas pela equipe da Prefeitura responsável pelo edital. Eles só
+            são repassados a outros órgãos quando a lei exigir, por exemplo, órgãos de controle e
+            fiscalização (como o Tribunal de Contas). Seus dados não são vendidos nem usados para propaganda.
+        </p>
+
+        <h4>5. Por quanto tempo os dados ficam guardados</h4>
+        <ul>
+            <li>
+                <strong>Documentos (arquivos):</strong> são apagados automaticamente em
+                {{ data_exclusao.strftime('%d/%m/%Y') }}, depois do prazo de análise do edital.
+            </li>
+            <li>
+                <strong>Dados da proposta</strong> (produtos, valores e situação): ficam guardados pelo
+                tempo exigido por lei para a prestação de contas da Prefeitura.
+            </li>
+        </ul>
+
+        <h4>6. Seus direitos</h4>
+        <p>Pela LGPD (art. 18), você pode pedir à Prefeitura, a qualquer momento:</p>
+        <ul>
+            <li>a confirmação de que seus dados são usados e o acesso a eles;</li>
+            <li>a correção de dados incompletos, errados ou desatualizados;</li>
+            <li>a exclusão dos dados que não precisam mais ser guardados por lei;</li>
+            <li>a informação sobre com quem seus dados foram compartilhados.</li>
+        </ul>
+
+        <h4>7. Como falar com a Prefeitura</h4>
+        <p>
+            Para tirar dúvidas ou fazer pedidos sobre seus dados, procure a
+            {{ edital.razao_social }}{% if edital.telefone %} pelo telefone <strong>{{ edital.telefone }}</strong>{% endif %}.
+        </p>
+    </details>
+
+    <div class="campo-checkbox declaracao">
+        <input type="checkbox" id="aceite_lgpd" required>
+        <label for="aceite_lgpd">
+            Li o Aviso de Privacidade e estou ciente de como meus dados pessoais e documentos
+            serão usados pela {{ edital.razao_social }} neste edital. *
+        </label>
+    </div>
+</section>
