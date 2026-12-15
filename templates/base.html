@@ -13,7 +13,7 @@
     </a>
 
     {# O menu muda conforme a área em que a pessoa está #}
-    {% set modulos_admin = ['prefeitura', 'agricultores', 'produtos', 'editais', 'compatibilidade', 'edital_produtos'] %}
+    {% set modulos_admin = ['prefeitura', 'agricultores', 'produtos', 'editais', 'compatibilidade', 'edital_produtos', 'propostas'] %}
 
     <nav>
     {% if request.blueprint == 'area_agricultor' and g.agricultor %}

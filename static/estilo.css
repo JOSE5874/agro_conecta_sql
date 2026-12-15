@@ -860,3 +860,195 @@ header .logo img {
 .painel-resumo .card .botao {
     margin-top: auto;
 }
+
+/* =========================================
+   PROPOSTAS DOS AGRICULTORES
+========================================= */
+
+/* Garante que o atributo hidden esconda mesmo com display: flex */
+[hidden] {
+    display: none !important;
+}
+
+.participar-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    border-left: 5px solid var(--verde-medio);
+}
+
+.formulario-proposta h3 {
+    margin: 26px 0 12px;
+    color: var(--verde-escuro);
+}
+
+.formulario-proposta .titulo-secao {
+    margin-top: 34px;
+    padding-top: 22px;
+    border-top: 2px dashed var(--borda);
+}
+
+.proposta-topo {
+    text-align: center;
+    margin-bottom: 22px;
+}
+
+.proposta-orgao {
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--marrom);
+}
+
+.grupo-documentos {
+    border: 1px solid var(--borda);
+    border-radius: 7px;
+    padding: 16px 18px 4px;
+    margin-bottom: 16px;
+}
+
+.grupo-documentos legend {
+    padding: 0 8px;
+    font-weight: 700;
+    color: var(--marrom);
+}
+
+.grupo-documentos input[type="file"] {
+    padding: 8px;
+    background: var(--fundo);
+}
+
+.grade-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+}
+
+.grade-campos .campo-largo {
+    grid-column: 1 / -1;
+}
+
+.grade-campos input {
+    max-width: none;
+}
+
+.tabela-proposta input {
+    min-width: 90px;
+    max-width: 140px;
+}
+
+.valor-linha {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.total-proposta {
+    margin: 14px 0 20px;
+    font-size: 17px;
+    text-align: right;
+}
+
+.opcoes-radio {
+    display: flex;
+    gap: 24px;
+}
+
+.opcoes-radio label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+}
+
+.opcoes-radio input {
+    width: auto;
+    min-height: auto;
+}
+
+.declaracao {
+    align-items: flex-start;
+    background: var(--verde-claro);
+    padding: 14px;
+    border-radius: 7px;
+}
+
+.declaracao input {
+    margin-top: 3px;
+}
+
+.declaracao label {
+    font-weight: 500;
+    color: var(--texto);
+}
+
+.aviso.alerta {
+    background: #FFF6E5;
+    color: #7A5410;
+    border-left: 4px solid #C9932B;
+}
+
+.lista-documentos {
+    list-style: none;
+    margin-bottom: 12px;
+}
+
+.lista-documentos li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--borda);
+}
+
+/* Situação da proposta */
+.status-proposta-enviada { background: #E8EEF7; color: #2F4F7A; }
+.status-proposta-em_analise { background: #FFF6E5; color: #7A5410; }
+.status-proposta-aprovada { background: var(--sucesso); color: #285C32; }
+.status-proposta-reprovada { background: var(--erro); color: #9B3029; }
+
+/* Popup de sucesso */
+.popup {
+    margin: auto;
+    max-width: 440px;
+    width: calc(100% - 32px);
+    padding: 30px 28px;
+    border: none;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.popup::backdrop {
+    background: rgba(30, 40, 30, 0.55);
+}
+
+.popup-icone {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--sucesso);
+    color: var(--verde-escuro);
+    font-size: 32px;
+    line-height: 64px;
+}
+
+.popup h2 {
+    margin-bottom: 10px;
+}
+
+.popup p {
+    margin-bottom: 10px;
+}
+
+.popup form {
+    margin-top: 16px;
+}
+
+@media (max-width: 700px) {
+    .participar-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .grade-campos {
+        grid-template-columns: 1fr;
+    }
+}

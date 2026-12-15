@@ -1,0 +1,22 @@
+{# Popup que aparece logo depois que o agricultor envia a proposta #}
+{% if popup_sucesso %}
+<dialog class="popup" id="popup-sucesso">
+    <div class="popup-icone">✔</div>
+    <h2>Proposta enviada com sucesso!</h2>
+    <p>
+        Sua proposta e seus documentos foram entregues à
+        <strong>{{ edital.razao_social }}</strong>.
+    </p>
+    <p>
+        Agora a prefeitura vai analisar. Acompanhe a situação da sua proposta
+        nesta página do edital.
+    </p>
+    <form method="dialog">
+        <button type="submit" class="botao">Entendi</button>
+    </form>
+</dialog>
+
+<script>
+    document.getElementById("popup-sucesso").showModal();
+</script>
+{% endif %}

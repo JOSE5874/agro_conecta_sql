@@ -91,6 +91,13 @@
                                             Editar
                                         </a>
 
+                                        <a
+                                            href="{{ url_for('propostas.listar', id_edital=item.id_edital) }}"
+                                            class="botao botao-secundario"
+                                        >
+                                            Propostas
+                                        </a>
+
                                         {% if item.status == 'aberto' %}
 
                                             <a

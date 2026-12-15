@@ -29,3 +29,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Documentos enviados pelos agricultores (dados pessoais)
+uploads/
