@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block titulo %}Proposta de {{ proposta.nome }} - Agro Conecta{% endblock %}
+
+{% block conteudo %}
+
+<div class="pagina-cabecalho">
+    <div>
+        <h1>Proposta de {{ proposta.nome }}</h1>
+        <p>{{ proposta.edital_titulo }} · {{ proposta.razao_social }}</p>
+    </div>
+
+    <a href="{{ url_for('propostas.listar', id_edital=proposta.id_edital) }}" class="botao botao-secundario">Voltar</a>
+</div>
+
+<section class="card">
+    <div class="resultado-cabecalho">
+        <h2>1. Identificação do agricultor</h2>
+        <span class="status status-proposta-{{ proposta.status }}">{{ status_proposta[proposta.status] }}</span>
+    </div>
+    <div class="detalhes-edital">
+        <p><strong>Nome completo:</strong> {{ proposta.nome }}</p>
+        <p><strong>CPF:</strong> {{ proposta.cpf }}</p>
+        <p><strong>Número do CAF:</strong> {{ proposta.caf or "Não informado" }}</p>
+        <p><strong>Endereço:</strong> {{ proposta.endereco }}</p>
+        <p><strong>Telefone:</strong> {{ proposta.telefone }}</p>
+        <p><strong>Município:</strong> {{ proposta.municipio }}</p>
+        <p><strong>Enviada em:</strong> {{ proposta.data_envio.strftime('%d/%m/%Y às %H:%M') }}</p>
+    </div>
+</section>
+
+<h2>2. Relação dos produtos oferecidos</h2>
+<div class="tabela-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Produto</th>
+                <th>Unidade</th>
+                <th>Quantidade</th>
+                <th>Preço unitário</th>
+                <th>Valor total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in itens %}
+            <tr>
+                <td><strong>{{ item.nome }}</strong></td>
+                <td>{{ item.unidade }}</td>
+                <td>{{ item.quantidade }}</td>
+                <td>R$ {{ item.preco_unitario }}</td>
+                <td>R$ {{ "%.2f"|format(item.valor_total) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="total-proposta">Valor total da proposta: <strong>R$ {{ proposta.valor_total }}</strong></p>
+
+<section class="card">
+    <h2>3. Informações sobre a produção</h2>
+    <p><strong>Local de cultivo:</strong> {{ proposta.local_cultivo }}</p>
+    <p><strong>Produção própria:</strong> {{ "Sim" if proposta.producao_propria else "Não" }}</p>
+    <p><strong>Período de disponibilidade:</strong> {{ proposta.periodo_disponivel }}</p>
+</section>
+
+<section class="card">
+    <h2>4. Declaração do agricultor</h2>
+    <p>
+        ✔ O agricultor declarou que as informações são verdadeiras e que os produtos
+        são provenientes da sua produção familiar.
+    </p>
+    <p><strong>Local e data:</strong> {{ proposta.local_data }}</p>
+    <p><strong>Assinatura:</strong> {{ proposta.assinatura }}</p>
+</section>
+
+<section class="card">
+    <h2>Documentos enviados</h2>
+
+    {% if proposta.documentos_excluidos_em %}
+        <p>
+            Os documentos foram apagados em
+            {{ proposta.documentos_excluidos_em.strftime('%d/%m/%Y') }}
+            (prazo de guarda vencido).
+        </p>
+    {% else %}
+        <ul class="lista-documentos">
+            {% for d in documentos %}
+            <li>
+                <strong>{{ d.nome_tipo }}:</strong>
+                <a href="{{ url_for('propostas.documento', id_documento=d.id_documento) }}" target="_blank">
+                    {{ d.nome_original }}
+                </a>
+                <span class="texto-secundario">{{ (d.tamanho / 1024)|round(0)|int }} KB</span>
+            </li>
+            {% else %}
+            <li>Nenhum documento enviado.</li>
+            {% endfor %}
+        </ul>
+        <p class="texto-secundario">
+            Os documentos serão apagados automaticamente em {{ data_exclusao.strftime('%d/%m/%Y') }}.
+        </p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>Análise da prefeitura</h2>
+    <form method="POST" action="{{ url_for('propostas.mudar_status', id_proposta=proposta.id_proposta) }}">
+        <div class="campo">
+            <label for="status">Situação</label>
+            <select id="status" name="status">
+                {% for valor, nome in status_proposta.items() %}
+                <option value="{{ valor }}" {% if proposta.status == valor %}selected{% endif %}>{{ nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="campo">
+            <label for="observacao_prefeitura">Observação para o agricultor</label>
+            <textarea id="observacao_prefeitura" name="observacao_prefeitura" maxlength="255"
+                      placeholder="Ex.: falta a certidão de regularidade fiscal">{{ proposta.observacao_prefeitura or '' }}</textarea>
+            <small>O agricultor vê esta observação na página do edital.</small>
+        </div>
+        <div class="form-acoes">
+            <button type="submit" class="botao">Salvar análise</button>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

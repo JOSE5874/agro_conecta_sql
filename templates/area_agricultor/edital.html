@@ -24,6 +24,8 @@
     </div>
 </section>
 
+{% include "area_agricultor/_participar.html" %}
+
 <section class="card resultado-card">
     <div class="resultado-cabecalho">
         <h2>Sua compatibilidade</h2>
@@ -107,5 +109,7 @@
 </div>
 <a href="{{ url_for('area_agricultor.produtos') }}" class="botao">Atualizar meus produtos</a>
 {% endif %}
+
+{% include "area_agricultor/_popup_sucesso.html" %}
 
 {% endblock %}

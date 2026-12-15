@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block titulo %}Propostas - {{ edital.titulo }} - Agro Conecta{% endblock %}
+
+{% block conteudo %}
+
+<div class="pagina-cabecalho">
+    <div>
+        <h1>Propostas recebidas</h1>
+        <p>{{ edital.titulo }} · {{ edital.razao_social }} ({{ edital.municipio }}/{{ edital.uf }})</p>
+    </div>
+
+    <a href="{{ url_for('editais.listar') }}" class="botao botao-secundario">Voltar</a>
+</div>
+
+<section class="card">
+    <p>
+        <strong>{{ propostas|length }}</strong> proposta(s) recebida(s).
+        Encerramento do edital: <strong>{{ edital.data_encerramento.strftime('%d/%m/%Y') }}</strong>.
+    </p>
+    <p class="texto-secundario">
+        Para proteger os dados pessoais dos agricultores, os documentos enviados
+        são apagados automaticamente em {{ data_exclusao.strftime('%d/%m/%Y') }}.
+        Os dados da proposta (produtos, valores e situação) continuam guardados.
+    </p>
+</section>
+
+<div class="tabela-container">
+    <table>
+        <thead>
+            <tr>
+                <th>Agricultor</th>
+                <th>Município</th>
+                <th>Telefone</th>
+                <th>Produtos</th>
+                <th>Valor total</th>
+                <th>Documentos</th>
+                <th>Enviada em</th>
+                <th>Situação</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in propostas %}
+            <tr>
+                <td><strong>{{ p.nome }}</strong></td>
+                <td>{{ p.municipio }}</td>
+                <td>{{ p.telefone }}</td>
+                <td>{{ p.total_produtos }}</td>
+                <td>R$ {{ p.valor_total }}</td>
+                <td>
+                    {% if p.documentos_excluidos_em %}
+                        <span class="texto-secundario">Apagados</span>
+                    {% else %}
+                        {{ p.total_documentos }}
+                    {% endif %}
+                </td>
+                <td>{{ p.data_envio.strftime('%d/%m/%Y') }}</td>
+                <td>
+                    <span class="status status-proposta-{{ p.status }}">{{ status_proposta[p.status] }}</span>
+                </td>
+                <td class="acoes">
+                    <a href="{{ url_for('propostas.detalhe', id_proposta=p.id_proposta) }}">Analisar</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9" class="tabela-vazia">Nenhuma proposta recebida neste edital ainda.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<form method="POST" action="{{ url_for('propostas.limpar_documentos') }}"
+      onsubmit="return confirm('Apagar agora os documentos de todas as propostas com prazo de guarda vencido?');">
+    <button type="submit" class="botao botao-secundario">Apagar documentos vencidos agora</button>
+</form>
+
+{% endblock %}

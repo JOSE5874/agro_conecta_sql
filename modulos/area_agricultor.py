@@ -7,7 +7,8 @@ O agricultor escolhe o próprio nome na lista e pode:
 - atualizar os próprios dados;
 - inativar (e reativar) o próprio cadastro;
 - cadastrar, editar, inativar, reativar e excluir os próprios produtos;
-- ver a compatibilidade com cada edital aberto.
+- ver a compatibilidade com cada edital aberto;
+- aceitar participar de um edital, enviando a proposta e os documentos.
 
 Todas as páginas têm o id do agricultor no endereço, por exemplo:
     /minha-area/1/            -> painel do agricultor 1
@@ -19,7 +20,7 @@ from decimal import Decimal, InvalidOperation
 from functools import wraps
 
 from flask import (
-    Blueprint, render_template, request, redirect, url_for, flash, g, current_app
+    Blueprint, render_template, request, redirect, url_for, flash, g, current_app, session
 )
 from mysql.connector import Error
 
@@ -30,6 +31,10 @@ from modulos.agricultores import (
 )
 from modulos.prefeitura import UFS
 from modulos.produtos import CATEGORIAS
+from modulos.propostas import (
+    DOCUMENTOS, STATUS_PROPOSTA, produtos_do_edital, proposta_do_agricultor,
+    dados_iniciais, ler_proposta, salvar_proposta, data_exclusao_documentos,
+)
 from servicos.compatibilidade import verificar_compatibilidade
 
 
@@ -601,10 +606,8 @@ def editais():
     )
 
 
-@bp.route("/<int:id_agricultor>/editais/<int:id_edital>")
-@agricultor_obrigatorio
-def edital(id_edital):
-    dados_edital = consultar_um(
+def carregar_edital(id_edital):
+    return consultar_um(
         """
         SELECT
             e.id_edital, e.titulo, e.descricao, e.telefone, e.data_abertura,
@@ -618,16 +621,85 @@ def edital(id_edital):
         (id_edital,),
     )
 
+
+def pode_participar(edital, agricultor):
+    """Edital aberto, dentro do prazo e agricultor ativo."""
+    return (
+        edital["status"] == "aberto"
+        and edital["data_encerramento"] >= date.today()
+        and agricultor["status"] == "ativo"
+    )
+
+
+def mostrar_edital(dados_edital, form_proposta=None, erros=None):
+    """Página do edital. Com form_proposta, o formulário já abre preenchido."""
+
+    agricultor = g.agricultor
+    id_edital = dados_edital["id_edital"]
+    produtos = produtos_do_edital(id_edital, agricultor["id_agricultor"])
+
+    return render_template(
+        "area_agricultor/edital.html",
+        agricultor=agricultor,
+        edital=dados_edital,
+        resultado=verificar_compatibilidade(agricultor["id_agricultor"], id_edital),
+        hoje=date.today(),
+        proposta=proposta_do_agricultor(id_edital, agricultor["id_agricultor"]),
+        pode_participar=pode_participar(dados_edital, agricultor),
+        produtos_proposta=produtos,
+        form=form_proposta or dados_iniciais(agricultor, produtos),
+        abrir_formulario=form_proposta is not None,
+        erros_proposta=erros or [],
+        documentos=DOCUMENTOS,
+        status_proposta=STATUS_PROPOSTA,
+        data_exclusao=data_exclusao_documentos(dados_edital),
+        popup_sucesso=session.pop("proposta_enviada", None) == id_edital,
+    )
+
+
+@bp.route("/<int:id_agricultor>/editais/<int:id_edital>")
+@agricultor_obrigatorio
+def edital(id_edital):
+    dados_edital = carregar_edital(id_edital)
+
     if dados_edital is None:
         flash("Edital não encontrado.", "erro")
         return redirect(url_for("area_agricultor.editais"))
 
-    resultado = verificar_compatibilidade(g.agricultor["id_agricultor"], id_edital)
+    return mostrar_edital(dados_edital)
 
-    return render_template(
-        "area_agricultor/edital.html",
-        agricultor=g.agricultor,
-        edital=dados_edital,
-        resultado=resultado,
-        hoje=date.today(),
-    )
+
+@bp.route("/<int:id_agricultor>/editais/<int:id_edital>/proposta", methods=["POST"])
+@agricultor_obrigatorio
+def enviar_proposta(id_edital):
+    """O agricultor aceitou participar: recebe a proposta e os documentos."""
+
+    agricultor = g.agricultor
+    dados_edital = carregar_edital(id_edital)
+
+    if dados_edital is None:
+        flash("Edital não encontrado.", "erro")
+        return redirect(url_for("area_agricultor.editais"))
+
+    if not pode_participar(dados_edital, agricultor):
+        flash("Este edital não está recebendo propostas.", "erro")
+        return redirect(url_for("area_agricultor.edital", id_edital=id_edital))
+
+    if proposta_do_agricultor(id_edital, agricultor["id_agricultor"]):
+        flash("Você já enviou uma proposta para este edital.", "erro")
+        return redirect(url_for("area_agricultor.edital", id_edital=id_edital))
+
+    produtos = produtos_do_edital(id_edital, agricultor["id_agricultor"])
+    dados, itens, arquivos, erros = ler_proposta(dados_edital, produtos)
+
+    if not erros:
+        try:
+            salvar_proposta(dados_edital, agricultor, dados, itens, arquivos)
+            session["proposta_enviada"] = id_edital  # mostra o popup de sucesso
+            return redirect(url_for("area_agricultor.edital", id_edital=id_edital))
+        except Error as e:
+            erros = [f"Não foi possível enviar a proposta: {e.msg}"]
+
+    # Volta para a página com o formulário aberto e o que ele já digitou.
+    # (Os arquivos precisam ser escolhidos de novo: o navegador não guarda.)
+    return mostrar_edital(dados_edital, form_proposta=dados, erros=erros)

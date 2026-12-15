@@ -1,0 +1,361 @@
+{# Participação no edital: botão "Aceitar participar", formulário da proposta
+   e, depois de enviada, a situação da proposta. Usado em edital.html #}
+
+{% if proposta %}
+
+<section class="card proposta-enviada">
+    <div class="resultado-cabecalho">
+        <h2>Sua proposta</h2>
+        <span class="status status-proposta-{{ proposta.status }}">
+            {{ status_proposta[proposta.status] }}
+        </span>
+    </div>
+
+    <p>
+        Você aceitou participar deste edital e enviou sua proposta em
+        <strong>{{ proposta.data_envio.strftime('%d/%m/%Y às %H:%M') }}</strong>.
+    </p>
+
+    {% if proposta.observacao_prefeitura %}
+        <p><strong>Observação da prefeitura:</strong> {{ proposta.observacao_prefeitura }}</p>
+    {% endif %}
+
+    <div class="tabela-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Produto</th>
+                    <th>Unidade</th>
+                    <th>Quantidade</th>
+                    <th>Preço unitário</th>
+                    <th>Valor total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in proposta.itens %}
+                <tr>
+                    <td><strong>{{ item.nome }}</strong></td>
+                    <td>{{ item.unidade }}</td>
+                    <td>{{ item.quantidade }}</td>
+                    <td>R$ {{ item.preco_unitario }}</td>
+                    <td>R$ {{ "%.2f"|format(item.valor_total) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p class="total-proposta">Valor total da proposta: <strong>R$ {{ proposta.valor_total }}</strong></p>
+
+    {% if proposta.documentos_excluidos_em %}
+        <p class="texto-secundario">
+            Seus documentos foram apagados do sistema em
+            {{ proposta.documentos_excluidos_em.strftime('%d/%m/%Y') }}, pois o prazo de guarda terminou.
+        </p>
+    {% else %}
+        <p class="texto-secundario">
+            {{ proposta.documentos|length }} documento(s) enviado(s).
+            Para proteger seus dados, eles serão apagados automaticamente em
+            {{ data_exclusao.strftime('%d/%m/%Y') }}.
+        </p>
+    {% endif %}
+</section>
+
+{% elif not pode_participar %}
+
+<section class="card">
+    <h2>Participar do edital</h2>
+    {% if agricultor.status != 'ativo' %}
+        <p>Seu cadastro está inativo. Reative o cadastro para participar dos editais.</p>
+    {% else %}
+        <p>Este edital não está recebendo propostas.</p>
+    {% endif %}
+</section>
+
+{% elif not produtos_proposta %}
+
+<section class="card">
+    <h2>Participar do edital</h2>
+    <p>A prefeitura ainda não informou os produtos deste edital. Volte mais tarde.</p>
+</section>
+
+{% else %}
+
+<section class="card participar-card" id="participar"{% if abrir_formulario %} hidden{% endif %}>
+    <div>
+        <h2>Quer participar deste edital?</h2>
+        <p>
+            Ao aceitar, você preenche a proposta de venda e envia seus documentos
+            para a {{ edital.razao_social }}. Prazo: até
+            <strong>{{ edital.data_encerramento.strftime('%d/%m/%Y') }}</strong>.
+        </p>
+    </div>
+    <button type="button" class="botao" id="botao-aceitar">Aceitar participar do edital</button>
+</section>
+
+<section class="card formulario-proposta" id="form-proposta"{% if not abrir_formulario %} hidden{% endif %}>
+
+    {% for erro in erros_proposta %}
+        <p class="aviso erro">{{ erro }}</p>
+    {% endfor %}
+    {% if erros_proposta %}
+        <p class="aviso erro">Atenção: escolha os arquivos dos documentos de novo antes de enviar.</p>
+    {% endif %}
+
+    <form method="POST"
+          action="{{ url_for('area_agricultor.enviar_proposta', id_edital=edital.id_edital) }}"
+          enctype="multipart/form-data"
+          id="formulario-proposta">
+
+        <div class="proposta-topo">
+            <p class="proposta-orgao">{{ edital.razao_social | upper }}</p>
+            <h2>Solicitação de documentos para participação em edital da agricultura familiar</h2>
+            <p class="texto-secundario">{{ edital.titulo }}</p>
+        </div>
+
+        <p>Prezado(a) agricultor(a) familiar,</p>
+        <p>
+            Para participar do edital de aquisição de produtos da agricultura familiar,
+            será necessário apresentar os documentos abaixo, conforme as exigências
+            estabelecidas no edital.
+        </p>
+
+        {# ---------------- DOCUMENTOS ---------------- #}
+        <h3>1. Documentos necessários</h3>
+        <p class="texto-secundario">
+            Envie fotos nítidas ou arquivos PDF, sem cortes e com todas as informações visíveis.
+            Formatos: PDF, JPG ou PNG. Campos com * são obrigatórios.
+        </p>
+
+        {# A ordem da lista DOCUMENTOS (modulos/propostas.py) define os grupos #}
+        {% set grupos = [
+            ("Documentos pessoais", documentos[0:3]),
+            ("Documentos de identificação como agricultor familiar", documentos[3:6]),
+            ("Certidões e documentos complementares", documentos[6:9]),
+        ] %}
+
+        {% for titulo_grupo, lista in grupos %}
+        <fieldset class="grupo-documentos">
+            <legend>{{ titulo_grupo }}</legend>
+            {% for campo, nome, obrigatorio in lista %}
+                {% set exigido = obrigatorio or (campo == 'caf' and edital.exige_caf) %}
+                <div class="campo">
+                    <label for="doc_{{ campo }}">{{ nome }}{% if exigido %} *{% endif %}</label>
+                    <input type="file" id="doc_{{ campo }}" name="doc_{{ campo }}"
+                           accept=".pdf,.jpg,.jpeg,.png"
+                           {% if campo == 'outros' %}multiple{% endif %}
+                           {% if exigido %}required{% endif %}>
+                    {% if campo == 'outros' %}<small>Você pode escolher mais de um arquivo.</small>{% endif %}
+                </div>
+            {% endfor %}
+        </fieldset>
+        {% endfor %}
+
+        <p class="aviso alerta">
+            Atenção: os documentos devem estar legíveis e dentro do prazo de validade,
+            quando aplicável. A relação definitiva segue as exigências do edital publicado
+            pela Prefeitura. Para proteger seus dados, os arquivos serão apagados do sistema
+            em {{ data_exclusao.strftime('%d/%m/%Y') }}.
+        </p>
+
+        {# ---------------- PROPOSTA ---------------- #}
+        <h2 class="titulo-secao">Modelo de proposta de venda</h2>
+        <p>Informe quais produtos você pretende fornecer à Prefeitura.</p>
+
+        <h3>1. Identificação do agricultor</h3>
+        <div class="grade-campos">
+            <div class="campo campo-largo">
+                <label for="nome">Nome completo *</label>
+                <input type="text" id="nome" name="nome" maxlength="150" value="{{ form.nome }}" required>
+            </div>
+            <div class="campo">
+                <label for="cpf">CPF *</label>
+                <input type="text" id="cpf" name="cpf" maxlength="14" inputmode="numeric"
+                       value="{{ form.cpf }}" placeholder="Somente números" required>
+            </div>
+            <div class="campo">
+                <label for="caf">Número do CAF{% if edital.exige_caf %} *{% endif %}</label>
+                <input type="text" id="caf" name="caf" maxlength="30" value="{{ form.caf }}"
+                       {% if edital.exige_caf %}required{% endif %}>
+            </div>
+            <div class="campo campo-largo">
+                <label for="endereco">Endereço *</label>
+                <input type="text" id="endereco" name="endereco" maxlength="255" value="{{ form.endereco }}" required>
+            </div>
+            <div class="campo">
+                <label for="telefone">Telefone *</label>
+                <input type="tel" id="telefone" name="telefone" maxlength="20" value="{{ form.telefone }}" required>
+            </div>
+            <div class="campo">
+                <label for="municipio">Município *</label>
+                <input type="text" id="municipio" name="municipio" maxlength="150" value="{{ form.municipio }}" required>
+            </div>
+        </div>
+
+        <h3>2. Relação dos produtos oferecidos</h3>
+        <p class="texto-secundario">
+            Preencha só os produtos que você vai fornecer. Deixe em branco os que não vai oferecer.
+        </p>
+
+        <div class="tabela-container">
+            <table class="tabela-proposta">
+                <thead>
+                    <tr>
+                        <th>Produto</th>
+                        <th>Unidade</th>
+                        <th>Quantidade</th>
+                        <th>Preço unitário (R$)</th>
+                        <th>Valor total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in produtos_proposta %}
+                    <tr class="linha-produto">
+                        <td>
+                            <strong>{{ p.nome }}</strong>
+                            <span class="texto-secundario">
+                                Edital pede {{ p.quantidade_solicitada }} {{ p.unidade }}
+                                {% if p.preco_maximo_kg %}· máx. R$ {{ p.preco_maximo_kg }}/{{ p.unidade }}{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ p.unidade }}</td>
+                        <td>
+                            <input type="text" inputmode="decimal" class="campo-quantidade"
+                                   name="quantidade_{{ p.id_produto }}"
+                                   value="{{ form['quantidade_' ~ p.id_produto] or '' }}"
+                                   placeholder="0">
+                        </td>
+                        <td>
+                            <input type="text" inputmode="decimal" class="campo-preco"
+                                   name="preco_{{ p.id_produto }}"
+                                   value="{{ form['preco_' ~ p.id_produto] or '' }}"
+                                   placeholder="0,00">
+                        </td>
+                        <td class="valor-linha">R$ 0,00</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="total-proposta">Valor total da proposta: <strong id="valor-total">R$ 0,00</strong></p>
+
+        <h3>3. Informações sobre a produção</h3>
+        <div class="campo">
+            <label for="local_cultivo">Local onde os produtos são cultivados *</label>
+            <input type="text" id="local_cultivo" name="local_cultivo" maxlength="255"
+                   value="{{ form.local_cultivo }}" placeholder="Ex.: Sítio Boa Vista, zona rural" required>
+        </div>
+
+        <div class="campo">
+            <label>Os produtos são de produção própria? *</label>
+            <div class="opcoes-radio">
+                <label><input type="radio" name="producao_propria" value="1" required
+                       {% if form.producao_propria == '1' %}checked{% endif %}> Sim</label>
+                <label><input type="radio" name="producao_propria" value="0"
+                       {% if form.producao_propria == '0' %}checked{% endif %}> Não</label>
+            </div>
+        </div>
+
+        <div class="campo">
+            <label for="periodo_disponivel">Qual é o período em que os produtos estarão disponíveis? *</label>
+            <input type="text" id="periodo_disponivel" name="periodo_disponivel" maxlength="255"
+                   value="{{ form.periodo_disponivel }}" placeholder="Ex.: de março a dezembro" required>
+        </div>
+
+        <h3>4. Declaração do agricultor</h3>
+        <div class="campo-checkbox declaracao">
+            <input type="checkbox" id="aceite_declaracao" name="aceite_declaracao" value="1" required
+                   {% if form.aceite_declaracao %}checked{% endif %}>
+            <label for="aceite_declaracao">
+                Declaro que as informações apresentadas nesta proposta são verdadeiras e que
+                os produtos oferecidos são provenientes da minha produção familiar, respeitando
+                as condições estabelecidas no edital.
+            </label>
+        </div>
+
+        <div class="grade-campos">
+            <div class="campo">
+                <label for="local_data">Local e data *</label>
+                <input type="text" id="local_data" name="local_data" maxlength="150"
+                       value="{{ form.local_data or (agricultor.municipio ~ ', ' ~ hoje.strftime('%d/%m/%Y') if agricultor.municipio else '') }}"
+                       required>
+            </div>
+            <div class="campo">
+                <label for="assinatura">Assinatura do agricultor (digite seu nome completo) *</label>
+                <input type="text" id="assinatura" name="assinatura" maxlength="150"
+                       value="{{ form.assinatura }}" required>
+            </div>
+        </div>
+
+        <h3>5. Entrega da documentação</h3>
+        <p>
+            Ao clicar em <strong>Enviar proposta</strong>, a proposta e os documentos são entregues
+            à Prefeitura por este sistema, dentro do prazo do edital
+            (até {{ edital.data_encerramento.strftime('%d/%m/%Y') }}).
+        </p>
+        <p class="aviso alerta">
+            Atenção: a apresentação dos documentos e da proposta não garante a aprovação automática.
+            A participação dependerá da análise e do cumprimento dos critérios estabelecidos no edital.
+        </p>
+
+        <div class="form-acoes">
+            <button type="submit" class="botao" id="botao-enviar">Enviar proposta</button>
+            <button type="button" class="botao botao-secundario" id="botao-cancelar">Cancelar</button>
+        </div>
+    </form>
+</section>
+
+<script>
+(function () {
+    const cartaoAceitar = document.getElementById("participar");
+    const secaoForm = document.getElementById("form-proposta");
+    const form = document.getElementById("formulario-proposta");
+
+    // Aceitar: mostra o formulário
+    document.getElementById("botao-aceitar").addEventListener("click", function () {
+        cartaoAceitar.hidden = true;
+        secaoForm.hidden = false;
+        secaoForm.scrollIntoView({ behavior: "smooth" });
+    });
+
+    // Cancelar: esconde o formulário de novo
+    document.getElementById("botao-cancelar").addEventListener("click", function () {
+        secaoForm.hidden = true;
+        cartaoAceitar.hidden = false;
+        cartaoAceitar.scrollIntoView({ behavior: "smooth" });
+    });
+
+    // Calcula o valor de cada linha e o total enquanto o agricultor digita
+    function numeroCampo(texto) {
+        // aceita "12.5" e "12,5" (igual ao servidor)
+        const valor = parseFloat((texto || "").trim().replace(",", "."));
+        return isNaN(valor) ? 0 : valor;
+    }
+    function reais(valor) {
+        return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+    function recalcular() {
+        let total = 0;
+        document.querySelectorAll(".linha-produto").forEach(function (linha) {
+            const qtd = numeroCampo(linha.querySelector(".campo-quantidade").value);
+            const preco = numeroCampo(linha.querySelector(".campo-preco").value);
+            const valor = qtd * preco;
+            linha.querySelector(".valor-linha").textContent = reais(valor);
+            total += valor;
+        });
+        document.getElementById("valor-total").textContent = reais(total);
+    }
+    form.addEventListener("input", recalcular);
+    recalcular();
+
+    // Evita enviar duas vezes
+    form.addEventListener("submit", function () {
+        const botao = document.getElementById("botao-enviar");
+        botao.disabled = true;
+        botao.textContent = "Enviando...";
+    });
+})();
+</script>
+
+{% endif %}
