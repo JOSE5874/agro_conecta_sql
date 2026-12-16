@@ -347,7 +347,7 @@ O projeto foi dividido em quatro módulos, cada um com uma equipe responsável, 
 - Ebe
 - Adrielly
 - Eduarda Lima
-
+- jose francisco
 ### Núcleo
 
 - Dacyrrôse Melo
